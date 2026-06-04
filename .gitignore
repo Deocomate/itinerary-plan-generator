@@ -3,6 +3,7 @@
 
 # Added by CodebaseTracker
 _codebase/
+.agents/
 
 # =========================
 # Python / FastAPI Backend
@@ -11,24 +12,49 @@ __pycache__/
 *.py[cod]
 *$py.class
 *.so
+*.egg
+*.egg-info/
+.eggs/
+build/
+develop-eggs/
+eggs/
+parts/
+var/
+wheels/
+share/python-wheels/
 
 # Environments
 .env
 .env.*
+!.env.example
 .venv/
 venv/
 env/
+ENV/
 
 # SQLite databases
 *.sqlite
 *.sqlite3
 *.db
 
-# Fastapi/Pytest/Logs
+# Fastapi/Pytest/Logs / Quality
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
 coverage.xml
 htmlcov/
+.coverage
+.coverage.*
 *.log
+
+# Jupyter Notebooks
+.ipynb_checkpoints/
+
+# Generated documents / Backups
+output/
+generated/
+*.docx.bak
+*.bak
 
 # =========================
 # React / Vite Frontend
@@ -39,6 +65,7 @@ dist/
 dist-ssr/
 frontend/dist/
 *.local
+.eslintcache
 
 # npm/pnpm/yarn logs
 npm-debug.log*
@@ -46,12 +73,27 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 
+# Vite Specific environments
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
 # =========================
 # OS / Editor
 # =========================
 .DS_Store
+.DS_Store?
+._*
+.AppleDouble
+.LSOverride
 Thumbs.db
+ehthumbs.db
+desktop.ini
+$RECYCLE.BIN/
 .vscode/
 .idea/
 *.swp
+*.swo
+*~
 
