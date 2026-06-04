@@ -15,7 +15,7 @@ from fastapi.responses import FileResponse
 from dotenv import load_dotenv
 
 from app.database.db import engine, Base
-from app.api.routes import hotels, templates, generator, locations
+from app.api.routes import hotels, tours, generator, locations
 
 # 1. Load biến môi trường
 load_dotenv()
@@ -35,7 +35,7 @@ app.add_middleware(
 
 app.include_router(hotels.router, prefix="/api/hotels", tags=["Hotels"])
 app.include_router(locations.router, prefix="/api/locations", tags=["Locations"])
-app.include_router(templates.router, prefix="/api/templates", tags=["Templates"])
+app.include_router(tours.router, prefix="/api/tours", tags=["Tours"])
 app.include_router(generator.router, prefix="/api/generate", tags=["Generator"])
 
 # 3. Phục vụ Frontend

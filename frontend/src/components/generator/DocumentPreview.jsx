@@ -1,7 +1,8 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { useTourStore } from "../../store/tourStore";
 import { Download, Copy, Loader2 } from "lucide-react";
 import { ApiService } from "../../api";
+import { buildDocxPayload } from "../../core/docx-payload";
 import {
   buildStayBreakdown,
   findRoomType,
@@ -10,29 +11,30 @@ import {
   getCityLabel,
   normalizeStaySelection,
 } from "../../core/accommodation-engine";
+import {
+  generateIncludes,
+  generateExcludes,
+  generateNotes,
+  generateImportantNotes,
+  generateCancellationTerms,
+} from "../../core/notes-engine";
 
 export default function DocumentPreview() {
   const storeState = useTourStore();
   const { step1, step2, step3, hotels } = storeState;
   const [isDownloading, setIsDownloading] = useState(false);
+  const [savedDocument, setSavedDocument] = useState(null);
 
   const handleDownload = async () => {
     try {
       setIsDownloading(true);
-      const blob = await ApiService.generateDocument({ state: storeState });
-      const url = window.URL.createObjectURL(new Blob([blob]));
-      const link = document.createElement("a");
-      link.href = url;
-      const fileName = `${step1.title || "Itinerary"}.docx`
-        .replace(/[^a-z0-9.]/gi, "_")
-        .toLowerCase();
-      link.setAttribute("download", fileName);
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
+      const result = await ApiService.generateDocumentToDownloads(buildDocxPayload(storeState));
+      setSavedDocument(result);
+      alert(`Document saved to Downloads:\n${result.file_path}`);
     } catch (error) {
-      console.error("Lỗi khi tải file:", error);
-      alert("Có lỗi xảy ra khi tạo file Document!");
+      console.error("Error saving document:", error);
+      const message = error?.response?.data?.detail || "Có lỗi xảy ra khi tạo hoặc lưu file Document!";
+      alert(message);
     } finally {
       setIsDownloading(false);
     }
@@ -43,7 +45,14 @@ export default function DocumentPreview() {
   return (
     <div className="flex flex-col h-full bg-white border-l border-border shadow-sm">
       <div className="flex items-center justify-between p-3 px-5 border-b border-border bg-surface shrink-0">
-        <span className="font-bold text-sm">📄 Document Preview (Auto-sync)</span>
+        <div className="min-w-0">
+          <span className="font-bold text-sm">📄 Document Preview (Auto-sync)</span>
+          {savedDocument && (
+            <div className="mt-1 truncate text-[12px] text-success" title={savedDocument.file_path}>
+              Saved to Downloads: {savedDocument.file_name}
+            </div>
+          )}
+        </div>
         <div className="flex gap-2">
           <button className="flex items-center gap-2 border border-border text-text hover:bg-bg px-3 py-1.5 rounded-lg text-[13px] font-medium">
             <Copy size={14} /> Copy All
@@ -247,6 +256,40 @@ export default function DocumentPreview() {
               })()}
             </>
           )}
+
+          {/* --- Includes / Excludes / Notes --- */}
+          <h2 className="text-xl font-bold mb-4 bg-gray-100 p-2 mt-8">RATE & CONDITIONS</h2>
+          
+          <h3 className="font-bold text-sm text-green-700 uppercase mb-2">TOUR INCLUDES</h3>
+          <ul className="list-disc ml-5 mb-6 text-sm flex flex-col gap-1">
+            {generateIncludes(storeState, step2.briefRows).map((inc, i) => (
+              <li key={i}>{inc}</li>
+            ))}
+          </ul>
+
+          <h3 className="font-bold text-sm text-red-600 uppercase mb-2">TOUR EXCLUDES</h3>
+          <ul className="list-disc ml-5 mb-6 text-sm flex flex-col gap-1">
+            {generateExcludes(storeState, step2.briefRows).map((exc, i) => (
+              <li key={i}>{exc}</li>
+            ))}
+          </ul>
+
+          <h3 className="font-bold text-sm text-gray-700 uppercase mb-2">IMPORTANT NOTES</h3>
+          <ul className="list-disc ml-5 mb-6 text-sm flex flex-col gap-1 col-span-full">
+            {generateNotes(storeState, step2.briefRows).map((note, i) => (
+              <li key={i}>{note}</li>
+            ))}
+            {generateImportantNotes().map((note, i) => (
+              <li key={i}>{note}</li>
+            ))}
+          </ul>
+
+          <h3 className="font-bold text-sm text-gray-700 uppercase mb-2">CANCELLATION POLICY</h3>
+          <ul className="list-disc ml-5 text-sm flex flex-col gap-1">
+            {generateCancellationTerms(storeState).map((term, i) => (
+              <li key={i}>{term}</li>
+            ))}
+          </ul>
         </div>
       </div>
     </div>

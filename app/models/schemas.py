@@ -55,15 +55,17 @@ class HotelSchema(HotelBase):
     class Config:
         from_attributes = True
 
-class TemplateBase(BaseModel):
+class TourBase(BaseModel):
     city: str
     key: str
     text: str
+    extraIncludes: Optional[List[str]] = []
+    extraExcludes: Optional[List[str]] = []
 
-class TemplateCreate(TemplateBase):
+class TourCreate(TourBase):
     id: Optional[int] = None
 
-class TemplateSchema(TemplateBase):
+class TourSchema(TourBase):
     id: int
     class Config:
         from_attributes = True

@@ -72,33 +72,33 @@ export const ApiService = {
     }
   },
 
-  getTemplates: async () => {
+  getTours: async () => {
     try {
-      const response = await apiClient.get("/templates");
+      const response = await apiClient.get("/tours");
       if (response.data && response.data.error) return {}; // Handle API errors gracefully
       return response.data;
     } catch (error) {
-      console.error("Error fetching Templates data:", error);
+      console.error("Error fetching Tours data:", error);
       return {};
     }
   },
 
-  saveTemplate: async (payload) => {
+  saveTour: async (payload) => {
     try {
-      const response = await apiClient.post("/templates", payload);
+      const response = await apiClient.post("/tours", payload);
       return response.data;
     } catch (error) {
-      console.error("Error saving template:", error);
+      console.error("Error saving tour:", error);
       throw error;
     }
   },
 
-  deleteTemplate: async (id) => {
+  deleteTour: async (id) => {
     try {
-      const response = await apiClient.delete(`/templates/${id}`);
+      const response = await apiClient.delete(`/tours/${id}`);
       return response.data;
     } catch (error) {
-      console.error("Error deleting template:", error);
+      console.error("Error deleting tour:", error);
       throw error;
     }
   },
@@ -112,6 +112,16 @@ export const ApiService = {
       return response.data;
     } catch (error) {
       console.error("Error generating document:", error);
+      throw error;
+    }
+  },
+
+  generateDocumentToDownloads: async (payload) => {
+    try {
+      const response = await apiClient.post("/generate/docx/downloads", payload);
+      return response.data;
+    } catch (error) {
+      console.error("Error saving document to Downloads:", error);
       throw error;
     }
   },

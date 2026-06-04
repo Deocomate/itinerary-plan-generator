@@ -1,7 +1,7 @@
 import json
 import os
 from app.database.db import engine, Base, SessionLocal
-from app.models.domain import Hotel, RoomType, Template
+from app.models.domain import Hotel, RoomType, Tour, Location
 
 def seed_db():
     Base.metadata.create_all(bind=engine)
@@ -66,14 +66,17 @@ def seed_db():
             )
             db.add(room_type)
 
-    # Insert Templates
-    for t in data.get("templates", []):
-        template = Template(
+    # Hỗ trợ cả trường hợp file db_seed.json dùng tên "tours" hoặc "templates"
+    raw_tours = data.get("tours", data.get("templates", []))
+    for t in raw_tours:
+        tour = Tour(
             city=t["city"],
             key=t["key"],
-            text=t["text"]
+            text=t["text"],
+            extraIncludes=t.get("extraIncludes", []),
+            extraExcludes=t.get("extraExcludes", [])
         )
-        db.add(template)
+        db.add(tour)
 
     db.commit()
     db.close()

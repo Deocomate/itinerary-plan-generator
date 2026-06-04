@@ -1,11 +1,11 @@
 import React, { useState } from "react";
 import { FileText, Building, Download, Upload, RotateCcw, MapPin } from "lucide-react";
-import TemplateManager from "../components/admin/TemplateManager";
+import TourManager from "../components/admin/TourManager";
 import HotelManager from "../components/admin/HotelManager";
 import LocationManager from "../components/admin/LocationManager";
 
 export default function AdminPage() {
-  const [activeTab, setActiveTab] = useState("templates");
+  const [activeTab, setActiveTab] = useState("tours");
 
   return (
     <div className="grid grid-cols-[220px_1fr] max-w-[1600px] mx-auto items-start min-h-[calc(100vh-56px)]">
@@ -22,14 +22,14 @@ export default function AdminPage() {
           <MapPin size={16} /> Locations
         </button>
         <button
-          onClick={() => setActiveTab("templates")}
+          onClick={() => setActiveTab("tours")}
           className={`flex items-center gap-2 w-full text-left px-3.5 py-2.5 rounded-lg text-[13px] font-medium transition-colors ${
-            activeTab === "templates"
+            activeTab === "tours"
               ? "bg-primary-light text-primary"
               : "text-text-muted hover:bg-bg"
           }`}
         >
-          <FileText size={16} /> Templates
+          <FileText size={16} /> Tours
         </button>
         <button
           onClick={() => setActiveTab("hotels")}
@@ -61,7 +61,7 @@ export default function AdminPage() {
       {/* MAIN CONTENT */}
       <div className="p-6">
         {activeTab === "locations" && <LocationManager />}
-        {activeTab === "templates" && <TemplateManager />}
+        {activeTab === "tours" && <TourManager />}
         {activeTab === "hotels" && <HotelManager />}
       </div>
     </div>

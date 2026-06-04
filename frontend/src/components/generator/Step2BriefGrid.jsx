@@ -6,12 +6,12 @@ import { Plus, Trash2 } from "lucide-react";
 
 export default function Step2BriefGrid() {
   const { step2, updateBriefRow, addBriefRow, removeBriefRow, recomputeAccommodationStays } = useTourStore();
-  const [templates, setTemplates] = useState({});
+  const [tours, setTours] = useState({});
 
   useEffect(() => {
-    ApiService.getTemplates()
-      .then((data) => setTemplates(data || {}))
-      .catch((err) => console.error("Lỗi tải templates:", err));
+    ApiService.getTours()
+      .then((data) => setTours(data || {}))
+      .catch((err) => console.error("Lỗi tải tours:", err));
   }, []);
 
   const handleConfirm = () => {
@@ -40,31 +40,31 @@ export default function Step2BriefGrid() {
     updateBriefRow(idx, "title", value);
   };
 
-  const handleApplyTemplate = (idx, city, tmpl) => {
-    // Không còn nối chuỗi, gán đè trực tiếp template mới chọn
+  const handleApplyTour = (idx, city, tour) => {
     updateBriefRow(idx, {
-      title: tmpl.key,
-      templateKey: tmpl.key,
-      templateText: tmpl.text,
-      templateCity: city, // Gán trực tiếp city của template
+      title: tour.key,
+      templateKey: tour.key,
+      templateText: tour.text,
+      templateCity: city,
+      extraIncludes: tour.extraIncludes || [],
+      extraExcludes: tour.extraExcludes || [],
     });
   };
 
   const getSuggestions = (inputText) => {
     if (!inputText) return [];
-    // Không cần hàm split("+") nữa, lấy trực tiếp inputText
     const searchStr = removeAccents(inputText.trim());
     if (searchStr.length < 2) return [];
     
-    if (!templates || Object.keys(templates).length === 0) return [];
+    if (!tours || Object.keys(tours).length === 0) return [];
     
     const words = searchStr.split(/\s+/).filter((w) => w.length >= 2);
     let results = [];
     
-    Object.entries(templates).forEach(([city, tmpls]) => {
-      if (!Array.isArray(tmpls)) return;
-      tmpls.forEach((tmpl) => {
-        const rawKey = tmpl.key || "";
+    Object.entries(tours).forEach(([city, items]) => {
+      if (!Array.isArray(items)) return;
+      items.forEach((tour) => {
+        const rawKey = tour.key || "";
         const normKey = removeAccents(rawKey);
         let score = 0;
         
@@ -74,7 +74,7 @@ export default function Step2BriefGrid() {
         const matchWords = words.filter((w) => normKey.includes(w)).length;
         score += matchWords * 2;
         
-        if (score > 0) results.push({ city, tmpl, score });
+        if (score > 0) results.push({ city, tmpl: tour, score });
       });
     });
     
@@ -181,7 +181,7 @@ export default function Step2BriefGrid() {
                             return (
                               <button
                                 key={i}
-                                onClick={() => handleApplyTemplate(idx, s.city, s.tmpl)}
+                                onClick={() => handleApplyTour(idx, s.city, s.tmpl)}
                                 className={`rounded-md px-2.5 py-1.5 text-[11px] font-semibold text-left transition-colors w-full sm:w-auto max-w-full whitespace-normal break-words leading-snug ${
                                   isSelected
                                     ? "bg-primary text-white border-2 border-primary shadow-md ring-2 ring-primary/30"

@@ -38,13 +38,15 @@ class RoomType(Base):
 
     hotel = relationship("Hotel", back_populates="roomTypes")
 
-class Template(Base):
-    __tablename__ = "templates"
+class Tour(Base):
+    __tablename__ = "tours"
 
     id = Column(Integer, primary_key=True, index=True, autoincrement=True)
     city = Column(String, index=True)
     key = Column(String, index=True)
     text = Column(String)
+    extraIncludes = Column(JSON, default=list)  # Danh sách inclusions bổ sung
+    extraExcludes = Column(JSON, default=list)  # Danh sách exclusions bổ sung
 
 class Location(Base):
     __tablename__ = "locations"

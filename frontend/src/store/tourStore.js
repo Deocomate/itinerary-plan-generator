@@ -20,7 +20,7 @@ const initialStore = {
   step3: { groupType: "fit", stayStarChoice: {}, stays: [], selections: {} },
   hotels: {},
   locations: [],
-  templates: {},
+  tours: {}, // Thay thế templates thành tours
 };
 
 const recalculateDates = (rows, startDateISO) => {
@@ -32,10 +32,6 @@ const recalculateDates = (rows, startDateISO) => {
   }));
 };
 
-/**
- * Hàm hỗ trợ đồng bộ danh sách stays và kế thừa/ánh xạ các cấu hình khách sạn,
- * hạng sao đã chọn từ các chặng cũ sang chặng mới một cách tối ưu.
- */
 const syncStaysAndSelections = (briefRows, state) => {
   const newStays = computeStays(briefRows);
   const oldStays = state.step3?.stays || [];
@@ -113,6 +109,8 @@ export const useTourStore = create(
               templateCity: existing.templateCity || "",
               templateKey: existing.templateKey || "",
               templateText: existing.templateText || "",
+              extraIncludes: existing.extraIncludes || [], // Đảm bảo đồng bộ
+              extraExcludes: existing.extraExcludes || [], // Đảm bảo đồng bộ
             });
           }
           const syncedStep3 = syncStaysAndSelections(newRows, state);
@@ -151,6 +149,8 @@ export const useTourStore = create(
             templateCity: "",
             templateKey: "",
             templateText: "",
+            extraIncludes: [],
+            extraExcludes: [],
           });
           const dateFrom = state.step1.dateFrom;
           const fixedRows = recalculateDates(newRows, dateFrom);
@@ -218,6 +218,11 @@ export const useTourStore = create(
       fetchLocations: async () => {
         const data = await ApiService.getLocations();
         set({ locations: Array.isArray(data) ? data : [] });
+      },
+
+      fetchTours: async () => {
+        const data = await ApiService.getTours();
+        set({ tours: typeof data === "object" ? data : {} });
       },
 
       resetTour: () => set(initialStore),
