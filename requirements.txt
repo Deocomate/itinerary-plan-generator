@@ -1,0 +1,6 @@
+fastapi>=0.136.0
+uvicorn>=0.46.0
+sqlalchemy>=2.0.0
+python-docx>=1.2.0
+python-dotenv>=1.0.0
+pywebview>=5.0.0

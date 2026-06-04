@@ -1,0 +1,57 @@
+/idea.md
+/tab1.md
+
+# Added by CodebaseTracker
+_codebase/
+
+# =========================
+# Python / FastAPI Backend
+# =========================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Environments
+.env
+.env.*
+.venv/
+venv/
+env/
+
+# SQLite databases
+*.sqlite
+*.sqlite3
+*.db
+
+# Fastapi/Pytest/Logs
+.pytest_cache/
+coverage.xml
+htmlcov/
+*.log
+
+# =========================
+# React / Vite Frontend
+# =========================
+node_modules/
+frontend/node_modules/
+dist/
+dist-ssr/
+frontend/dist/
+*.local
+
+# npm/pnpm/yarn logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# =========================
+# OS / Editor
+# =========================
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+
