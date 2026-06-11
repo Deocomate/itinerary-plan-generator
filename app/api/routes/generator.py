@@ -24,14 +24,14 @@ class DetailRow(BaseModel):
     day_title: str = ""
     accommodation: str = ""
     meals: str = ""
+    meals_full: str = ""
     transport: str = ""
     guide: str = ""
     overnight: str = ""
     content_html: str = ""
 
 
-class AccommodationRow(BaseModel):
-    city: str = ""
+class AccommodationStayRow(BaseModel):
     city_label: str = ""
     hotel_name: str = ""
     room_type: str = ""
@@ -39,13 +39,13 @@ class AccommodationRow(BaseModel):
     surcharge: str = ""
 
 
+class AccommodationGroup(BaseModel):
+    tier_label: str = ""
+    stays: list[AccommodationStayRow] = Field(default_factory=list)
+
+
 class PriceSummaryRow(BaseModel):
     option: str = ""
-    pax_label: str = ""
-    adult_price: str = ""
-    child_sharebed_price: str = ""
-    child_extrabed_price: str = ""
-    surcharge: str = ""
 
 
 class GeneratePayload(BaseModel):
@@ -60,13 +60,11 @@ class GeneratePayload(BaseModel):
     is_indian: bool = False
     brief_rows: list[BriefRow] = Field(default_factory=list)
     detail_rows: list[DetailRow] = Field(default_factory=list)
-    accommodations: list[AccommodationRow] = Field(default_factory=list)
+    accommodation_groups: list[AccommodationGroup] = Field(default_factory=list)
     price_summary_rows: list[PriceSummaryRow] = Field(default_factory=list)
     includes: list[str] = Field(default_factory=list)
     excludes: list[str] = Field(default_factory=list)
     notes: list[str] = Field(default_factory=list)
-    important_notes: list[str] = Field(default_factory=list)
-    cancellation_terms: list[str] = Field(default_factory=list)
 
 
 class SavedDocumentResponse(BaseModel):

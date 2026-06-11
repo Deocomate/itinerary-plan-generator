@@ -1,27 +1,26 @@
 import json
-import os
-from app.database.db import engine, Base, SessionLocal
-from app.models.domain import Hotel, RoomType, Tour, Location
+
+from app.database.db import Base, SessionLocal, engine
+from app.models.domain import Hotel, Location, RoomType, Tour, TourCondition
+from app.paths import resource_path
+
 
 def seed_db():
     Base.metadata.create_all(bind=engine)
     db = SessionLocal()
-    
-    # Check if already seeded
+
     if db.query(Hotel).first():
         print("Database already seeded!")
         db.close()
         return
 
-    seed_file_path = os.path.join(os.path.dirname(__file__), "data", "db_seed.json")
-    if not os.path.exists(seed_file_path):
+    seed_file_path = resource_path("app", "database", "data", "db_seed.json")
+    if not seed_file_path.exists():
         print("Seed file not found at", seed_file_path)
         db.close()
         return
 
-    from app.models.domain import Location
-    
-    with open(seed_file_path, "r", encoding="utf-8") as f:
+    with seed_file_path.open("r", encoding="utf-8") as f:
         data = json.load(f)
 
     # Insert Locations
@@ -82,5 +81,42 @@ def seed_db():
     db.close()
     print("Database seeded successfully!")
 
+
+def seed_tour_conditions():
+    Base.metadata.create_all(bind=engine)
+    db = SessionLocal()
+
+    if db.query(TourCondition).first():
+        print("Tour conditions already seeded!")
+        db.close()
+        return
+
+    seed_file_path = resource_path(
+        "app", "database", "data", "tour_conditions_seed.json"
+    )
+    if not seed_file_path.exists():
+        print("Tour conditions seed file not found at", seed_file_path)
+        db.close()
+        return
+
+    with seed_file_path.open("r", encoding="utf-8") as f:
+        data = json.load(f)
+
+    for item in data:
+        db.add(
+            TourCondition(
+                type=item["type"],
+                location_code=item["location_code"],
+                content=item["content"],
+                display_order=item.get("display_order", 0),
+            )
+        )
+
+    db.commit()
+    db.close()
+    print("Tour conditions seeded successfully!")
+
+
 if __name__ == "__main__":
     seed_db()
+    seed_tour_conditions()

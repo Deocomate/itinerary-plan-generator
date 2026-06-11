@@ -3,6 +3,7 @@ import React, { useEffect, useState } from "react";
 import { useTourStore } from "../../store/tourStore";
 import { ApiService } from "../../api";
 import { Plus, Trash2 } from "lucide-react";
+import { validateMeals } from "../../core/brief-parser";
 
 export default function Step2BriefGrid() {
   const { step2, updateBriefRow, addBriefRow, removeBriefRow, recomputeAccommodationStays } = useTourStore();
@@ -15,6 +16,21 @@ export default function Step2BriefGrid() {
   }, []);
 
   const handleConfirm = () => {
+    const invalidRows = (step2.briefRows || [])
+      .map((row, idx) => ({ idx, meals: row.meals }))
+      .filter(({ meals }) => meals?.trim() && !validateMeals(meals).valid);
+
+    if (invalidRows.length > 0) {
+      const dayNums = invalidRows
+        .map(({ idx }) => step2.briefRows[idx]?.dayNum || idx + 1)
+        .join(", ");
+      alert(
+        `Cảnh báo: Định dạng bữa ăn không hợp lệ ở ngày ${dayNums}.\n` +
+          "Dùng B/L/D, B/L, L/D, B/D hoặc B/L/- (dấu - = không có bữa).\n" +
+          "Bạn vẫn có thể tiếp tục, nhưng file Word sẽ hiển thị mã gốc.",
+      );
+    }
+
     recomputeAccommodationStays();
     alert("Đã chốt lịch trình! Cuộn xuống Step 3 để chọn Khách sạn.");
   };
@@ -229,14 +245,33 @@ export default function Step2BriefGrid() {
                       </div>
                     </td>
                     <td className="p-2 align-top">
-                      <input
-                        value={row.meals || ""}
-                        onChange={(e) =>
-                          updateBriefRow(idx, "meals", e.target.value)
-                        }
-                        placeholder="VD: B/L/-"
-                        className="w-full px-2 py-1.5 border border-border rounded bg-white focus:border-primary outline-none text-center font-mono mt-1"
-                      />
+                      {(() => {
+                        const mealsValue = row.meals || "";
+                        const mealsInvalid =
+                          mealsValue.trim() && !validateMeals(mealsValue).valid;
+                        return (
+                          <>
+                            <input
+                              value={mealsValue}
+                              onChange={(e) =>
+                                updateBriefRow(idx, "meals", e.target.value)
+                              }
+                              placeholder="VD: B/L/D hoặc B/L"
+                              className={`w-full px-2 py-1.5 border rounded focus:border-primary outline-none text-center font-mono mt-1 ${
+                                mealsInvalid
+                                  ? "border-red-400 bg-red-50"
+                                  : "border-border bg-white"
+                              }`}
+                            />
+                            {mealsInvalid && (
+                              <p className="text-[10px] text-red-600 mt-1 leading-tight">
+                                Định dạng không hợp lệ. Dùng B/L/D, B/L, L/D, B/D
+                                hoặc B/L/- (dấu - = không có bữa).
+                              </p>
+                            )}
+                          </>
+                        );
+                      })()}
                     </td>
                   </tr>
                 );

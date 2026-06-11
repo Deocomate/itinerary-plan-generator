@@ -22,7 +22,7 @@ SAMPLE_CONTEXT: dict[str, Any] = {
     "date_to": "Fri, 16th October 2026",
     "pax_adults": 2,
     "pax_children": 1,
-    "pax_children_age": "5",
+    "pax_children_age": "5, 8",
     "total_pax": 3,
     "is_indian": True,
     "brief_rows": [
@@ -32,38 +32,36 @@ SAMPLE_CONTEXT: dict[str, Any] = {
         {
             "day_title": "Day 1: Hanoi Arrival",
             "accommodation": "Hotel in Hanoi",
-            "meals": "-/-/-",
+            "meals": "B/L/D",
+            "meals_full": "Breakfast/Lunch/Dinner",
             "transport": "Private car 16s",
             "guide": "English-speaking guide",
             "overnight": "Overnight in Hanoi.",
             "content_doc": "",
         }
     ],
-    "accommodations": [
+    "accommodation_groups": [
         {
-            "city": "HN",
-            "city_label": "Hanoi",
-            "hotel_name": "Pan Pacific",
-            "room_type": "2 x Deluxe",
-            "nights": 2,
-            "surcharge": "Early check-in = $50 USD total",
+            "tier_label": "4-star standard accommodation",
+            "stays": [
+                {
+                    "city_label": "Hanoi",
+                    "hotel_name": "Pan Pacific",
+                    "room_type": "Deluxe",
+                    "nights": 2,
+                    "surcharge": "Early check in on day 1 = 50 USD/pax",
+                }
+            ],
         }
     ],
     "price_summary_rows": [
         {
-            "option": "4* Hanoi - Pan Pacific",
-            "pax_label": "3 pax",
-            "adult_price": "$120 USD/pax",
-            "child_sharebed_price": "",
-            "child_extrabed_price": "",
-            "surcharge": "Early check-in = $50 USD total",
+            "option": "4* standard accommodation",
         }
     ],
     "includes": ["Private air-conditioned vehicles"],
     "excludes": ["International flights"],
     "notes": ["The rooms have not been blocked yet."],
-    "important_notes": ["Prices are subject to change without prior notice."],
-    "cancellation_terms": ["More than 15 days before departure: 10% of total tour cost"],
 }
 
 
@@ -124,19 +122,15 @@ def find_missing_nested_fields(context: dict[str, Any]) -> list[str]:
             "day_title",
             "accommodation",
             "meals",
+            "meals_full",
             "transport",
             "guide",
             "overnight",
             "content_doc",
         },
-        "accommodations": {"city", "city_label", "hotel_name", "room_type", "nights", "surcharge"},
+        "accommodation_groups": {"tier_label", "stays"},
         "price_summary_rows": {
             "option",
-            "pax_label",
-            "adult_price",
-            "child_sharebed_price",
-            "child_extrabed_price",
-            "surcharge",
         },
     }
     missing: list[str] = []

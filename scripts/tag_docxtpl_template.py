@@ -37,7 +37,7 @@ def main() -> int:
         "Convert itinerary brief sample rows to brief_rows loop",
         "Keep one itinerary detail table and wrap it in detail_rows loop",
         "Convert one price table to price_summary_rows loop and remove alternate price tables",
-        "Convert one accommodation table to accommodations loop and remove alternate accommodation table",
+        "Convert one accommodation table to accommodation_groups nested loops",
         "Convert includes/excludes table to paragraph loops",
         "Convert Notes, Important Notes, and Cancellation sections to paragraph loops",
     ]
@@ -63,7 +63,7 @@ def main() -> int:
     tag_itinerary_details(document, tables[2], tables[3:12])
     tag_price_summary(tables[12])
     remove_elements([tables[13], tables[14]])
-    tag_accommodations(tables[15])
+    tag_accommodations(document, tables[15])
     remove_elements([tables[16]])
     tag_includes_excludes(tables[17])
     tag_list_sections(document)
@@ -112,7 +112,7 @@ def tag_itinerary_details(document: Document, detail_table: Table, tables_to_rem
         detail_table.cell(1, 0),
         [
             "Accommodation: {{ row.accommodation }}",
-            "Meals: {{ row.meals }}",
+            "Meals: {{ row.meals_full }}",
             "Private car {{ row.transport }} - {{ row.guide }}",
             "{{p row.content_doc }}",
             "{{ row.overnight }}",
@@ -129,21 +129,25 @@ def tag_price_summary(table: Table) -> None:
     append_row_from_xml(table, data_template, ["{%tr endfor %}", "", ""])
 
 
-def tag_accommodations(table: Table) -> None:
+def tag_accommodations(document: Document, table: Table) -> None:
     data_template = deepcopy(table.rows[2]._tr)
+    set_row_text(table.rows[0], ["{{ group.tier_label }}", "", "", ""])
     remove_rows_from(table, start_index=2)
-    append_row_from_xml(table, data_template, ["{%tr for row in accommodations %}", "", "", ""])
+    append_row_from_xml(table, data_template, ["{%tr for row in group.stays %}", "", "", ""])
     append_row_from_xml(
         table,
         data_template,
         [
-            "{{ row.city_label }} ({{ row.nights }} nights)",
+            "{{ row.city_label }}\n({{ row.nights }} nights)",
             "{{ row.hotel_name }}",
             "{{ row.room_type }}",
             "{{ row.surcharge }}",
         ],
     )
     append_row_from_xml(table, data_template, ["{%tr endfor %}", "", "", ""])
+    insert_control_paragraph_before(document, table._element, "{%p for group in accommodation_groups %}")
+    insert_control_paragraph_after(document, table._element, "")
+    insert_control_paragraph_after(document, table._element.getnext(), "{%p endfor %}")
 
 
 def tag_includes_excludes(table: Table) -> None:
@@ -183,7 +187,19 @@ def tag_list_sections(document: Document) -> None:
     replace_section_after(
         document,
         "CANCELLATION TERM:",
-        ["{%p for item in cancellation_terms %}", "• {{ item }}", "{%p endfor %}"],
+        [
+            "{%p for item in cancellation_terms %}",
+            "{%p if item.kind == 'heading' %}",
+            "{{ item.text }}",
+            "{%p endif %}",
+            "{%p if item.kind == 'bullet' %}",
+            "    {{ item.text }}",
+            "{%p endif %}",
+            "{%p if item.kind == 'paragraph' %}",
+            "{{ item.text }}",
+            "{%p endif %}",
+            "{%p endfor %}",
+        ],
     )
 
 

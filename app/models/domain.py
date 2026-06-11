@@ -53,3 +53,13 @@ class Location(Base):
 
     code = Column(String, primary_key=True, index=True)
     name = Column(String)
+
+
+class TourCondition(Base):
+    __tablename__ = "tour_conditions"
+
+    id = Column(Integer, primary_key=True, index=True, autoincrement=True)
+    type = Column(String, index=True)  # "INCLUDE" or "EXCLUDE"
+    location_code = Column(String, index=True)  # "GLOBAL" or location code
+    content = Column(String)
+    display_order = Column(Integer, default=0)

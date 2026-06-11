@@ -1,9 +1,12 @@
-import React from "react";
+import React, { useState } from "react";
 import { useTourStore } from "../../store/tourStore";
 import CustomDateInput from "../ui/CustomDateInput";
+import { parseChildrenAges } from "../../core/children-age";
+import { getAdultsCount } from "../../core/step1-pax";
 
 export default function Step1General() {
   const { step1, updateStep1, generateBriefRows } = useTourStore();
+  const [ageHint, setAgeHint] = useState("");
 
   const handleConfirm = () => {
     generateBriefRows();
@@ -61,10 +64,13 @@ export default function Step1General() {
             <input
               type="number"
               min="1"
-              value={step1.adults}
-              onChange={(e) =>
-                updateStep1({ adults: parseInt(e.target.value) || 0 })
-              }
+              value={getAdultsCount(step1)}
+              onChange={(e) => {
+                const next = parseInt(e.target.value, 10);
+                updateStep1({
+                  adults: Number.isFinite(next) && next >= 1 ? next : 1,
+                });
+              }}
               className="w-full border border-border rounded-lg px-3 py-2 text-sm focus:border-primary outline-none"
             />
           </div>
@@ -76,9 +82,13 @@ export default function Step1General() {
               type="number"
               min="0"
               value={step1.children}
-              onChange={(e) =>
-                updateStep1({ children: parseInt(e.target.value) || 0 })
-              }
+              onChange={(e) => {
+                const children = parseInt(e.target.value) || 0;
+                updateStep1({
+                  children,
+                  childrenAge: children === 0 ? "" : step1.childrenAge,
+                });
+              }}
               className="w-full border border-border rounded-lg px-3 py-2 text-sm focus:border-primary outline-none"
             />
           </div>
@@ -89,11 +99,37 @@ export default function Step1General() {
             </label>
             <input
               type="text"
-              placeholder="VD: 3 - 6 tuổi"
+              placeholder="VD: 8, 11, 5"
               value={step1.childrenAge || ""}
-              onChange={(e) => updateStep1({ childrenAge: e.target.value })}
-              className="w-full border border-border rounded-lg px-3 py-2 text-sm focus:border-primary outline-none"
+              onChange={(e) => {
+                updateStep1({ childrenAge: e.target.value });
+                setAgeHint("");
+              }}
+              onBlur={() => {
+                if (!step1.children) {
+                  setAgeHint("");
+                  return;
+                }
+                const ages = parseChildrenAges(step1.childrenAge || "");
+                if (ages.length !== step1.children) {
+                  setAgeHint(
+                    `Nhập ${step1.children} tuổi, phân tách bằng dấu phẩy (VD: 8, 11, 5)`,
+                  );
+                } else {
+                  setAgeHint("");
+                }
+              }}
+              disabled={!step1.children}
+              className="w-full border border-border rounded-lg px-3 py-2 text-sm focus:border-primary outline-none disabled:bg-gray-50"
             />
+            {ageHint && (
+              <p className="text-xs text-amber-600 mt-1">{ageHint}</p>
+            )}
+            {step1.children > 0 && !ageHint && (
+              <p className="text-xs text-text-muted mt-1">
+                Mỗi tuổi một số, phân tách bằng dấu phẩy
+              </p>
+            )}
           </div>
         </div>
 

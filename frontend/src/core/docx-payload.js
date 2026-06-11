@@ -1,24 +1,28 @@
-import { countDays, formatDateLong } from "./brief-parser";
+import { countDays, formatDateLong, formatMealsDisplay } from "./brief-parser";
 import {
   buildStayBreakdown,
   findRoomType,
-  formatMoney,
-  formatPerPax,
+  getAccommodationStays,
   getCityLabel,
   normalizeStaySelection,
 } from "./accommodation-engine";
 import {
-  generateCancellationTerms,
+  formatChildrenAgesForDisplay,
+  parseChildrenAges,
+} from "./children-age";
+import {
   generateExcludes,
-  generateImportantNotes,
   generateIncludes,
   generateNotes,
 } from "./notes-engine";
+import { getAdultsCount, getChildrenCount, getTotalPax } from "./step1-pax";
 
 export function buildDocxPayload(state) {
   const step1 = state.step1 || {};
   const step2 = state.step2 || {};
   const briefRows = step2.briefRows || [];
+  const adults = getAdultsCount(step1);
+  const children = getChildrenCount(step1);
   const totalPax = getTotalPax(step1);
 
   return {
@@ -26,20 +30,20 @@ export function buildDocxPayload(state) {
     days_nights: buildDaysNights(step1.dateFrom, step1.dateTo),
     date_from: formatDocxDate(step1.dateFrom),
     date_to: formatDocxDate(step1.dateTo),
-    pax_adults: Number(step1.adults || 0),
-    pax_children: Number(step1.children || 0),
-    pax_children_age: step1.childrenAge || "",
+    pax_adults: adults,
+    pax_children: children,
+    pax_children_age: formatChildrenAgesForDisplay(
+      parseChildrenAges(step1.childrenAge || ""),
+    ),
     total_pax: totalPax,
     is_indian: Boolean(step1.isIndian),
     brief_rows: buildBriefRows(briefRows),
     detail_rows: buildDetailRows(briefRows),
-    accommodations: buildAccommodationRows(state),
+    accommodation_groups: buildAccommodationGroups(state),
     price_summary_rows: buildPriceSummaryRows(state),
     includes: generateIncludes(state, briefRows),
     excludes: generateExcludes(state, briefRows),
     notes: generateNotes(state, briefRows),
-    important_notes: generateImportantNotes(),
-    cancellation_terms: generateCancellationTerms(state),
   };
 }
 
@@ -63,6 +67,7 @@ function buildDetailRows(briefRows) {
       day_title: `Day ${day}${date}: ${title}`.trim(),
       accommodation: cityLabel ? `Hotel in ${cityLabel}` : "",
       meals: row.meals || "",
+      meals_full: formatMealsDisplay(row.meals),
       transport: row.carType || "",
       guide: row.guideType || "",
       overnight: cityLabel ? `Overnight in ${cityLabel}.` : "",
@@ -71,65 +76,76 @@ function buildDetailRows(briefRows) {
   });
 }
 
-function buildAccommodationRows(state) {
-  const step3 = state.step3 || {};
-  return (step3.stays || []).map((stay) => {
-    const selected = getSelectedStayData(state, stay);
-    if (!selected) {
-      return {
-        city: stay.city || "",
-        city_label: getCityLabel(stay.city),
-        hotel_name: "",
-        room_type: "",
-        nights: Number(stay.nights || 0),
-        surcharge: "",
-      };
-    }
+const ACCOMMODATION_TIERS = ["3", "4", "5"];
 
-    const { breakdown, hotel, normalized } = selected;
-    return {
-      city: stay.city || "",
-      city_label: getCityLabel(stay.city),
-      hotel_name: hotel.name || "",
-      room_type: buildRoomTypeLabel(hotel, normalized),
-      nights: Number(stay.nights || 0),
-      surcharge: buildSurchargeLabel(breakdown, normalized),
-    };
-  });
+export function buildAccommodationGroups(state) {
+  const step3 = state.step3 || {};
+  const groupsMap = {};
+
+  for (const tier of ACCOMMODATION_TIERS) {
+    for (const stay of getAccommodationStays(step3.stays)) {
+      const selected = getSelectedStayData(state, stay, tier);
+      if (!selected) continue;
+
+      const { breakdown, hotel, normalized } = selected;
+
+      if (!groupsMap[tier]) {
+        groupsMap[tier] = {
+          tier_label: `${tier}-star standard accommodation`,
+          stays: [],
+        };
+      }
+
+      groupsMap[tier].stays.push({
+        city_label: getCityLabel(stay.city),
+        hotel_name: hotel.name || "",
+        room_type: buildRoomTypeLabel(hotel, normalized),
+        nights: Number(stay.nights || 0),
+        surcharge: buildSurchargeLabel(breakdown, normalized),
+      });
+    }
+  }
+
+  return ACCOMMODATION_TIERS.filter((tier) => groupsMap[tier]).map(
+    (tier) => groupsMap[tier],
+  );
 }
 
 function buildPriceSummaryRows(state) {
   const step3 = state.step3 || {};
-  const totalPax = getTotalPax(state.step1 || {});
   const rows = [];
 
-  for (const stay of step3.stays || []) {
-    const selected = getSelectedStayData(state, stay);
-    if (!selected) continue;
+  for (const tier of ACCOMMODATION_TIERS) {
+    let hasData = false;
 
-    const { breakdown, hotel, tier, normalized } = selected;
-    rows.push({
-      option: `${tier}* ${getCityLabel(stay.city)} - ${hotel.name || ""}`.trim(),
-      pax_label: `${totalPax} pax`,
-      adult_price: formatPerPax(breakdown.perPax, breakdown.currency),
-      child_sharebed_price: "",
-      child_extrabed_price: "",
-      surcharge: buildSurchargeLabel(breakdown, normalized),
-    });
+    for (const stay of getAccommodationStays(step3.stays)) {
+      const selection = step3.selections?.[stay.id]?.[tier];
+      if (selection?.hotelId) {
+        hasData = true;
+        break;
+      }
+    }
+
+    if (hasData) {
+      rows.push({
+        option: `${tier}* standard accommodation`,
+      });
+    }
   }
 
   return rows;
 }
 
-function getSelectedStayData(state, stay) {
+function getSelectedStayData(state, stay, tier) {
   const step1 = state.step1 || {};
   const step3 = state.step3 || {};
   const hotels = state.hotels || {};
-  const tier = step3.stayStarChoice?.[stay.id] || "4";
-  const selection = step3.selections?.[stay.id]?.[tier];
+  const selectedTier =
+    tier ?? step3.stayStarChoice?.[stay.id] ?? "4";
+  const selection = step3.selections?.[stay.id]?.[selectedTier];
   if (!selection?.hotelId) return null;
 
-  const hotelList = (hotels[tier] || []).filter(
+  const hotelList = (hotels[selectedTier] || []).filter(
     (hotel) => hotel.city === stay.city && !(hotel.flags || []).includes("skip"),
   );
   const hotel = hotelList.find((item) => item.id === selection.hotelId);
@@ -145,7 +161,7 @@ function getSelectedStayData(state, stay) {
     dateFrom: step1.dateFrom,
   });
 
-  return { breakdown, hotel, normalized, tier };
+  return { breakdown, hotel, normalized, tier: selectedTier };
 }
 
 function buildRoomTypeLabel(hotel, normalized) {
@@ -155,7 +171,6 @@ function buildRoomTypeLabel(hotel, normalized) {
   return configs
     .map((config) => {
       const roomType = findRoomType(hotel, config.roomTypeId);
-      const count = Math.max(1, Number(config.count || 1));
       const extraBeds = Math.max(0, Number(config.extraBeds || 0));
       const shareBeds = Math.max(0, Number(config.shareBeds || 0));
       const extras = [];
@@ -168,25 +183,25 @@ function buildRoomTypeLabel(hotel, normalized) {
       }
 
       const suffix = extras.length ? ` (${extras.join(", ")})` : "";
-      return `${count} x ${roomType?.name || "Unknown"}${suffix}`;
+      return `${roomType?.name || "Unknown"}${suffix}`;
     })
     .join(" + ");
 }
 
-function buildSurchargeLabel(breakdown, normalized) {
+function buildSurchargeLabel(_breakdown, normalized) {
   const items = [];
 
-  if (normalized.hasEarlyCheckin && breakdown.eciTotal > 0) {
-    items.push(`Early check-in = ${formatMoney(breakdown.eciTotal, breakdown.currency)} total`);
-  }
-  if (breakdown.focRooms > 0) {
-    items.push(`${breakdown.focRooms} FOC room${breakdown.focRooms !== 1 ? "s" : ""}`);
-  }
-  if (breakdown.promoName) {
-    items.push(`Promotion: ${breakdown.promoName}`);
+  if (normalized.hasEarlyCheckin) {
+    items.push("Early check in on day ... = ... USD/pax");
   }
 
-  return items.join("; ");
+  if (normalized.hasRoomUpgrade) {
+    items.push(
+      "Surcharge for room upgrade to ... at ... (... nights) = ... USD/pax",
+    );
+  }
+
+  return items.join("\n\n");
 }
 
 function buildDaysNights(dateFrom, dateTo) {
@@ -203,6 +218,3 @@ function formatDocxDate(isoDate) {
   return formatDateLong(new Date(Date.UTC(Number(year), Number(month) - 1, Number(day))));
 }
 
-function getTotalPax(step1) {
-  return Math.max(1, Number(step1.adults || 0) + Number(step1.children || 0));
-}

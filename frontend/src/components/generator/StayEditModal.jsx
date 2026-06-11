@@ -3,7 +3,6 @@ import { Trash2, Plus } from "lucide-react";
 import { useTourStore } from "../../store/tourStore";
 import {
     findRoomType,
-    suggestFocCount,
     getCityLabel,
     normalizeStaySelection,
     buildStayBreakdown,
@@ -119,8 +118,8 @@ export default function StayEditModal({ isOpen, stayId, onClose }) {
             newDraft = {
                 hotelId: firstHotel?.id || "",
                 roomConfigs: [makeDefaultConfig(firstHotel)],
-                focRooms: 0,
                 hasEarlyCheckin: false,
+                hasRoomUpgrade: false,
             };
         }
 
@@ -210,8 +209,8 @@ export default function StayEditModal({ isOpen, stayId, onClose }) {
             setDraft({
                 hotelId: firstHotel?.id || "",
                 roomConfigs: [makeDefaultConfig(firstHotel)],
-                focRooms: 0,
                 hasEarlyCheckin: false,
+                hasRoomUpgrade: false,
             });
         }
     };
@@ -231,17 +230,10 @@ export default function StayEditModal({ isOpen, stayId, onClose }) {
                         ? null
                         : Number(cfg.priceOverride),
             })),
-            focRooms: Math.max(0, Number(draft.focRooms || 0)),
             hasEarlyCheckin: Boolean(draft.hasEarlyCheckin),
+            hasRoomUpgrade: Boolean(draft.hasRoomUpgrade),
         });
         onClose();
-    };
-
-    // ── Suggest FOC ───────────────────────────────────────────────────────
-    const handleSuggestFoc = () => {
-        if (!selectedHotel || !draft) return;
-        const suggestion = suggestFocCount(selectedHotel, totalRooms);
-        updateDraft("focRooms", suggestion);
     };
 
     // ── Render guard ──────────────────────────────────────────────────────
@@ -518,48 +510,34 @@ export default function StayEditModal({ isOpen, stayId, onClose }) {
                     {/* ── Section 3: Surcharges ── */}
                     <section className="py-3.5 last:border-0">
                         <h3 className="m-0 mb-2.5 text-[12.5px] font-extrabold text-primary uppercase tracking-wide">
-                            3. Surcharges
+                            3. Surcharges (Static Text in Word)
                         </h3>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                            {/* Early check-in */}
-                            <label className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm font-semibold text-text cursor-pointer select-none">
+                        <div className="flex flex-col gap-3">
+                            <label className="flex items-center gap-2 rounded-lg border border-border px-3 py-3 text-sm font-semibold text-text cursor-pointer select-none hover:bg-gray-50">
                                 <input
                                     type="checkbox"
                                     checked={draft.hasEarlyCheckin || false}
                                     onChange={(e) => updateDraft("hasEarlyCheckin", e.target.checked)}
                                     className="w-4 h-4 text-primary rounded focus:ring-primary"
                                 />
-                                Early check-in required
+                                Early check-in required{" "}
+                                <span className="text-xs text-gray-400 font-normal ml-2">
+                                    (Renders: Early check in on day ... = ... USD/pax)
+                                </span>
                             </label>
 
-                            {/* FOC rooms */}
-                            <div className="flex flex-col gap-1.5">
-                                <label className="text-xs font-bold text-text-muted uppercase tracking-wide">
-                                    FOC rooms
-                                </label>
+                            <label className="flex items-center gap-2 rounded-lg border border-border px-3 py-3 text-sm font-semibold text-text cursor-pointer select-none hover:bg-gray-50">
                                 <input
-                                    type="number"
-                                    min="0"
-                                    value={draft.focRooms || 0}
-                                    onChange={(e) =>
-                                        updateDraft("focRooms", Math.max(0, parseInt(e.target.value) || 0))
-                                    }
-                                    className="w-full border border-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-primary"
+                                    type="checkbox"
+                                    checked={draft.hasRoomUpgrade || false}
+                                    onChange={(e) => updateDraft("hasRoomUpgrade", e.target.checked)}
+                                    className="w-4 h-4 text-primary rounded focus:ring-primary"
                                 />
-                                <button
-                                    type="button"
-                                    onClick={handleSuggestFoc}
-                                    className="border border-dashed border-primary text-primary hover:bg-primary hover:text-white px-3 py-2 rounded-lg text-xs font-semibold transition-colors mt-1"
-                                >
-                                    ✨ Suggest FOC (contract)
-                                </button>
-                                <div className="text-[11px] text-text-muted italic mt-1">
-                                    {selectedHotel?.focRule?.everyRooms
-                                        ? `Rule: every ${selectedHotel.focRule.everyRooms} rooms → ${selectedHotel.focRule.freeRooms} FOC.`
-                                        : "No FOC rule configured on this hotel."}
-                                    {totalRooms > 0 && ` (Total rooms: ${totalRooms})`}
-                                </div>
-                            </div>
+                                Room upgrade required{" "}
+                                <span className="text-xs text-gray-400 font-normal ml-2">
+                                    (Renders: Surcharge for room upgrade to ...)
+                                </span>
+                            </label>
                         </div>
                     </section>
                 </div>

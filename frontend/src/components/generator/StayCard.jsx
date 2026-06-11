@@ -30,7 +30,8 @@ export default function StayCard({ stay, onEdit }) {
     savedSel && hotelsByTier.find((h) => h.id === savedSel.hotelId)
       ? savedSel
       : null;
-  const hasEarlyCheckin = Boolean(sel?.hasEarlyCheckin ?? sel?.earlyCheckinDay);
+  const hasEarlyCheckin = Boolean(sel?.hasEarlyCheckin);
+  const hasRoomUpgrade = Boolean(sel?.hasRoomUpgrade);
 
   // Compute breakdown if hotel is selected
   let bd = null;
@@ -135,7 +136,6 @@ export default function StayCard({ stay, onEdit }) {
                   ))}
                   <div className="text-xs text-text-muted font-semibold mt-0.5">
                     Total: {totalRoomsDisplay} room{totalRoomsDisplay !== 1 ? "s" : ""}
-                    {bd?.focRooms ? ` (${bd.focRooms} FOC)` : ""}
                   </div>
                 </div>
               ) : (
@@ -180,10 +180,14 @@ export default function StayCard({ stay, onEdit }) {
                 </div>
               )}
 
-              {/* Early Check-in indicator */}
               {hasEarlyCheckin && (
                 <div className="text-[11.5px] text-yellow-700 font-semibold mt-1">
-                  🌅 Early Check-in required
+                  🌅 Early check-in (static text in Word)
+                </div>
+              )}
+              {hasRoomUpgrade && (
+                <div className="text-[11.5px] text-yellow-700 font-semibold mt-1">
+                  ⬆ Room upgrade (static text in Word)
                 </div>
               )}
             </div>
@@ -205,11 +209,6 @@ export default function StayCard({ stay, onEdit }) {
                   {bd.totalPax} pax · {bd.nights} night
                   {bd.nights !== 1 ? "s" : ""}
                 </div>
-                {bd.eciTotal > 0 && (
-                  <div className="text-[11px] text-orange-700 font-semibold mt-0.5">
-                    + ECI: {formatMoney(bd.eciTotal, bd.currency)}
-                  </div>
-                )}
               </div>
             )}
           </>

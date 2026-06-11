@@ -71,33 +71,46 @@ export function countDays(startISO, endISO) {
   return Math.round((b - a) / 86400000) + 1;
 }
 
-/** Parse meal cell like "B/L/-" or "B/BR/-" → { B, L, D, BR } booleans. */
-export function parseMeals(str) {
-  const s = (str || '').toUpperCase();
-  return {
-    B:  s.includes('B') && !s.includes('BR'),
-    L:  s.includes('L'),
-    D:  s.includes('D'),
-    BR: s.includes('BR'),
-  };
+const MEAL_LABELS = { B: 'Breakfast', L: 'Lunch', D: 'Dinner' };
+const VALID_MEAL_TOKENS = new Set(['B', 'L', 'D', '-']);
+
+/**
+ * Validate a meal shorthand string (e.g. "B/L/D", "B/L/-", "L/D").
+ * Returns { valid, error?, parts? } where parts are the raw tokens.
+ */
+export function validateMeals(str) {
+  const raw = (str || '').trim();
+  if (!raw) return { valid: true, parts: [] };
+
+  const normalized = raw.toUpperCase();
+  const parts = normalized.split('/');
+
+  if (parts.length < 1 || parts.length > 3) {
+    return { valid: false, error: 'Must have 1–3 parts separated by /' };
+  }
+
+  for (const part of parts) {
+    if (!part) {
+      return { valid: false, error: 'Empty part between slashes' };
+    }
+    if (!VALID_MEAL_TOKENS.has(part)) {
+      return { valid: false, error: `Invalid token "${part}"` };
+    }
+  }
+
+  return { valid: true, parts };
 }
 
-/** Meals obj → "B/L/-" style compact string. */
-export function formatMeals(meals) {
-  const b = meals.B ? 'B' : (meals.BR ? 'BR' : '-');
-  const l = meals.L ? 'L' : '-';
-  const d = meals.D ? 'D' : '-';
-  return `${b}/${l}/${d}`;
-}
+/** Expand valid meal shorthand → "Breakfast/Lunch/Dinner"; invalid input returned as-is. */
+export function formatMealsDisplay(str) {
+  const result = validateMeals(str);
+  if (!result.valid) return (str || '').trim();
 
-/** Meals obj → "Breakfast, Lunch" for the detail block. */
-export function mealWords(meals) {
-  const parts = [];
-  if (meals.B)  parts.push('Breakfast');
-  if (meals.BR) parts.push('Brunch');
-  if (meals.L)  parts.push('Lunch');
-  if (meals.D)  parts.push('Dinner');
-  return parts.length ? parts.join(', ') : 'None';
+  const labels = result.parts
+    .filter((token) => token !== '-')
+    .map((token) => MEAL_LABELS[token]);
+
+  return labels.join('/');
 }
 
 /**

@@ -125,4 +125,64 @@ export const ApiService = {
       throw error;
     }
   },
+
+  getDraft: async () => {
+    try {
+      const response = await apiClient.get("/draft");
+      return response.data;
+    } catch (error) {
+      console.error("Error loading draft:", error);
+      return null;
+    }
+  },
+
+  saveDraft: async (payload) => {
+    try {
+      const response = await apiClient.put("/draft", payload);
+      return response.data;
+    } catch (error) {
+      console.error("Error saving draft:", error);
+      throw error;
+    }
+  },
+
+  deleteDraft: async () => {
+    try {
+      const response = await apiClient.delete("/draft");
+      return response.data;
+    } catch (error) {
+      console.error("Error deleting draft:", error);
+      throw error;
+    }
+  },
+
+  getConditions: async () => {
+    try {
+      const response = await apiClient.get("/conditions");
+      return Array.isArray(response.data) ? response.data : [];
+    } catch (error) {
+      console.error("Error fetching conditions:", error);
+      return [];
+    }
+  },
+
+  saveCondition: async (payload) => {
+    try {
+      const response = await apiClient.post("/conditions", payload);
+      return response.data;
+    } catch (error) {
+      console.error("Error saving condition:", error);
+      throw error;
+    }
+  },
+
+  deleteCondition: async (id) => {
+    try {
+      const response = await apiClient.delete(`/conditions/${id}`);
+      return response.data;
+    } catch (error) {
+      console.error("Error deleting condition:", error);
+      throw error;
+    }
+  },
 };

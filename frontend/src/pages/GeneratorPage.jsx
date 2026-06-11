@@ -6,20 +6,22 @@ import Step1General from "../components/generator/Step1General";
 import Step2BriefGrid from "../components/generator/Step2BriefGrid";
 import Step3Accommodation from "../components/generator/Step3Accommodation";
 import DocumentPreview from "../components/generator/DocumentPreview";
+import WizardDraftBar from "../components/generator/WizardDraftBar";
 
 export default function GeneratorPage() {
-  const { setHotels } = useTourStore();
+  const { setHotels, fetchConditions } = useTourStore();
 
   useEffect(() => {
     ApiService.getHotels().then((data) => setHotels(data));
-  }, [setHotels]);
+    fetchConditions();
+  }, [setHotels, fetchConditions]);
   return (
     // Dùng flex thay vì grid để kiểm soát chiều cao tuyệt đối chính xác hơn
     <div className="flex h-full w-full overflow-hidden">
 
       {/* CỘT TRÁI: WIZARD */}
       <div className="w-1/2 flex flex-col bg-bg border-r border-border h-full relative">
-        {/* flex-1 và overflow-y-auto ở đây sẽ ép nội dung cuộn bên trong */}
+        <WizardDraftBar />
         <div className="flex-1 overflow-y-auto">
           {/* Tách riêng thẻ này để chứa padding, không đặt padding chung với overflow */}
           <div className="p-6 flex flex-col gap-4 pb-20">

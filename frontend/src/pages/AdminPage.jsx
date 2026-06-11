@@ -1,8 +1,9 @@
 import React, { useState } from "react";
-import { FileText, Building, Download, Upload, RotateCcw, MapPin } from "lucide-react";
+import { FileText, Building, Download, Upload, RotateCcw, MapPin, FileCheck } from "lucide-react";
 import TourManager from "../components/admin/TourManager";
 import HotelManager from "../components/admin/HotelManager";
 import LocationManager from "../components/admin/LocationManager";
+import ConditionManager from "../components/admin/ConditionManager";
 
 export default function AdminPage() {
   const [activeTab, setActiveTab] = useState("tours");
@@ -41,6 +42,16 @@ export default function AdminPage() {
         >
           <Building size={16} /> Hotels
         </button>
+        <button
+          onClick={() => setActiveTab("conditions")}
+          className={`flex items-center gap-2 w-full text-left px-3.5 py-2.5 rounded-lg text-[13px] font-medium transition-colors ${
+            activeTab === "conditions"
+              ? "bg-primary-light text-primary"
+              : "text-text-muted hover:bg-bg"
+          }`}
+        >
+          <FileCheck size={16} /> Includes / Excludes
+        </button>
 
         <hr className="border-border my-2" />
 
@@ -63,6 +74,7 @@ export default function AdminPage() {
         {activeTab === "locations" && <LocationManager />}
         {activeTab === "tours" && <TourManager />}
         {activeTab === "hotels" && <HotelManager />}
+        {activeTab === "conditions" && <ConditionManager />}
       </div>
     </div>
   );

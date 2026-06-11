@@ -3,6 +3,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { countDays, addDaysISO, dayLabel } from "../core/brief-parser";
 import { computeStays } from "../core/accommodation-engine";
+import { normalizeStep1 } from "../core/step1-pax";
 import { ApiService } from "../api/index";
 
 const initialStore = {
@@ -20,8 +21,12 @@ const initialStore = {
   step3: { groupType: "fit", stayStarChoice: {}, stays: [], selections: {} },
   hotels: {},
   locations: [],
-  tours: {}, // Thay thế templates thành tours
+  tours: {},
+  conditions: [],
+  draftSavedAt: null,
 };
+
+const cloneInitialStore = () => structuredClone(initialStore);
 
 const recalculateDates = (rows, startDateISO) => {
   return rows.map((r, i) => ({
@@ -41,7 +46,6 @@ const syncStaysAndSelections = (briefRows, state) => {
   const newSelections = {};
   const newStarChoice = {};
 
-  // Bước 1: Sao chép các chặng trùng khớp chính xác ID (Thành phố + Ngày bắt đầu)
   newStays.forEach((ns) => {
     if (oldSelections[ns.id]) {
       newSelections[ns.id] = oldSelections[ns.id];
@@ -51,16 +55,14 @@ const syncStaysAndSelections = (briefRows, state) => {
     }
   });
 
-  // Theo dõi các chặng cũ đã được ánh xạ thành công
   const usedOldStayIds = new Set(
-    newStays.filter((ns) => oldSelections[ns.id]).map((ns) => ns.id)
+    newStays.filter((ns) => oldSelections[ns.id]).map((ns) => ns.id),
   );
 
-  // Bước 2: Ánh xạ thông minh các chặng bị dịch chuyển ngày nhưng cùng Thành phố
   newStays.forEach((ns) => {
     if (!newSelections[ns.id]) {
       const matchedOldStay = oldStays.find(
-        (os) => os.city === ns.city && !usedOldStayIds.has(os.id)
+        (os) => os.city === ns.city && !usedOldStayIds.has(os.id),
       );
       if (matchedOldStay) {
         if (oldSelections[matchedOldStay.id]) {
@@ -81,12 +83,39 @@ const syncStaysAndSelections = (briefRows, state) => {
   };
 };
 
+function applyTourUpdatesToRows(briefRows, tours) {
+  let tourRowsUpdated = 0;
+
+  const updatedRows = (briefRows || []).map((row) => {
+    if (!row.templateKey || !row.templateCity) return row;
+
+    const cityTours = tours[row.templateCity];
+    if (!Array.isArray(cityTours)) return row;
+
+    const tour = cityTours.find((item) => item.key === row.templateKey);
+    if (!tour) return row;
+
+    tourRowsUpdated += 1;
+    return {
+      ...row,
+      title: tour.key,
+      templateText: tour.text,
+      extraIncludes: tour.extraIncludes || [],
+      extraExcludes: tour.extraExcludes || [],
+    };
+  });
+
+  return { updatedRows, tourRowsUpdated };
+}
+
 export const useTourStore = create(
   persist(
     (set, get) => ({
-      ...initialStore,
+      ...cloneInitialStore(),
       updateStep1: (data) =>
-        set((state) => ({ step1: { ...state.step1, ...data } })),
+        set((state) => ({
+          step1: normalizeStep1({ ...state.step1, ...data }),
+        })),
 
       generateBriefRows: () =>
         set((state) => {
@@ -109,8 +138,8 @@ export const useTourStore = create(
               templateCity: existing.templateCity || "",
               templateKey: existing.templateKey || "",
               templateText: existing.templateText || "",
-              extraIncludes: existing.extraIncludes || [], // Đảm bảo đồng bộ
-              extraExcludes: existing.extraExcludes || [], // Đảm bảo đồng bộ
+              extraIncludes: existing.extraIncludes || [],
+              extraExcludes: existing.extraExcludes || [],
             });
           }
           const syncedStep3 = syncStaysAndSelections(newRows, state);
@@ -225,8 +254,130 @@ export const useTourStore = create(
         set({ tours: typeof data === "object" ? data : {} });
       },
 
-      resetTour: () => set(initialStore),
+      fetchConditions: async () => {
+        const data = await ApiService.getConditions();
+        set({ conditions: Array.isArray(data) ? data : [] });
+      },
+
+      refreshPreviewData: async () => {
+        const [tours, hotels, conditions] = await Promise.all([
+          ApiService.getTours(),
+          ApiService.getHotels(),
+          ApiService.getConditions(),
+        ]);
+        const state = get();
+        const { updatedRows, tourRowsUpdated } = applyTourUpdatesToRows(
+          state.step2.briefRows,
+          tours || {},
+        );
+        const syncedStep3 = syncStaysAndSelections(updatedRows, state);
+
+        set({
+          tours: tours || {},
+          hotels: hotels || {},
+          conditions: Array.isArray(conditions) ? conditions : [],
+          step2: { ...state.step2, briefRows: updatedRows },
+          step3: { ...state.step3, ...syncedStep3 },
+        });
+
+        return { tourRowsUpdated };
+      },
+
+      resetTour: () => {
+        set(cloneInitialStore());
+        ApiService.deleteDraft().catch(() => {});
+      },
     }),
-    { name: "am_wizard_state_react" }
-  )
+    {
+      name: "am_wizard_state_react",
+      partialize: (state) => ({
+        step1: state.step1,
+        step2: state.step2,
+        step3: state.step3,
+        draftSavedAt: state.draftSavedAt,
+      }),
+      merge: (persistedState, currentState) => ({
+        ...currentState,
+        ...persistedState,
+        step1: normalizeStep1({
+          ...currentState.step1,
+          ...persistedState?.step1,
+        }),
+        step2: { ...currentState.step2, ...persistedState?.step2 },
+        step3: { ...currentState.step3, ...persistedState?.step3 },
+      }),
+      onRehydrateStorage: () => async (state) => {
+        if (!state) return;
+
+        useTourStore.setState({
+          step1: normalizeStep1(state.step1),
+        });
+
+        try {
+          const serverDraft = await ApiService.getDraft();
+          const serverTime = serverDraft?.savedAt
+            ? new Date(serverDraft.savedAt).getTime()
+            : 0;
+          const localTime = state.draftSavedAt || 0;
+          const hasLocalData =
+            Boolean(state.step1?.title) || (state.step2?.briefRows?.length || 0) > 0;
+
+          if (serverDraft?.step1 && serverTime >= localTime) {
+            useTourStore.setState({
+              step1: normalizeStep1(serverDraft.step1),
+              step2: serverDraft.step2,
+              step3: serverDraft.step3,
+              draftSavedAt: serverTime || Date.now(),
+            });
+            return;
+          }
+
+          if (hasLocalData && localTime >= serverTime) {
+            const savedAt = new Date().toISOString();
+            const normalizedStep1 = normalizeStep1(state.step1);
+            await ApiService.saveDraft({
+              step1: normalizedStep1,
+              step2: state.step2,
+              step3: state.step3,
+              savedAt,
+            });
+            useTourStore.setState({
+              step1: normalizedStep1,
+              draftSavedAt: new Date(savedAt).getTime(),
+            });
+          }
+        } catch (error) {
+          console.warn("Could not sync draft with server:", error);
+        }
+      },
+    },
+  ),
 );
+
+let draftSaveTimer = null;
+
+useTourStore.subscribe((state, prevState) => {
+  if (!useTourStore.persist.hasHydrated()) return;
+
+  const wizardChanged =
+    state.step1 !== prevState.step1 ||
+    state.step2 !== prevState.step2 ||
+    state.step3 !== prevState.step3;
+
+  if (!wizardChanged) return;
+
+  clearTimeout(draftSaveTimer);
+  draftSaveTimer = setTimeout(() => {
+    const savedAt = new Date().toISOString();
+    ApiService.saveDraft({
+      step1: state.step1,
+      step2: state.step2,
+      step3: state.step3,
+      savedAt,
+    })
+      .then(() => {
+        useTourStore.setState({ draftSavedAt: new Date(savedAt).getTime() });
+      })
+      .catch(() => {});
+  }, 800);
+});

@@ -69,3 +69,21 @@ class TourSchema(TourBase):
     id: int
     class Config:
         from_attributes = True
+
+
+class TourConditionBase(BaseModel):
+    type: str
+    location_code: str
+    content: str
+    display_order: int = 0
+
+
+class TourConditionCreate(TourConditionBase):
+    id: Optional[int] = None
+
+
+class TourConditionSchema(TourConditionBase):
+    id: int
+
+    class Config:
+        from_attributes = True

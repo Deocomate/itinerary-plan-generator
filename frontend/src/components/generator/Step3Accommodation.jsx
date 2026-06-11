@@ -1,6 +1,11 @@
 import React, { useState } from "react";
 import { useTourStore } from "../../store/tourStore";
-import { buildStayBreakdown, formatMoney, formatPerPax } from "../../core/accommodation-engine";
+import {
+  buildStayBreakdown,
+  formatMoney,
+  formatPerPax,
+  getAccommodationStays,
+} from "../../core/accommodation-engine";
 import StayCard from "./StayCard";
 import StayEditModal from "./StayEditModal";
 
@@ -8,7 +13,7 @@ export default function Step3Accommodation() {
   const { step1, step3, hotels, updateStep3 } = useTourStore();
   const [editingStayId, setEditingStayId] = useState(null);
 
-  const stays = step3.stays || [];
+  const stays = getAccommodationStays(step3.stays);
   const groupType = step3.groupType;
 
   const handleConfirm = () => {

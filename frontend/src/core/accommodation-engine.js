@@ -43,7 +43,13 @@ export function computeStays(briefRows) {
       last.nights = Math.max(0, last.nights - 1);
     }
   }
-  return stays;
+
+  return getAccommodationStays(stays);
+}
+
+/** Stays that require an overnight hotel (excludes departure-only last day). */
+export function getAccommodationStays(stays) {
+  return (stays || []).filter((stay) => Number(stay.nights || 0) > 0);
 }
 
 // ---------------------------------------------------------------------------
@@ -127,23 +133,70 @@ export function findRoomType(hotel, roomTypeId) {
   return list.find((rt) => rt.id === roomTypeId) || list[0];
 }
 
-export function calcEarlyCheckinPerRoom(hotel, ratePerRoom) {
-  const overrideRaw = hotel?.earlyCheckinRate;
-  const overrideNum =
-    overrideRaw == null || overrideRaw === "" ? null : Number(overrideRaw);
-  return overrideNum != null && overrideNum > 0
-    ? overrideNum
-    : Number(ratePerRoom || 0) * 0.5;
+function classifyRoomCategory(roomType) {
+  if (!roomType) return null;
+  const name = (roomType.name || "").toLowerCase();
+  if (/\btriple\b/.test(name) || Number(roomType.capacity || 0) >= 3) {
+    return "triple";
+  }
+  if (
+    /\bdouble\b/.test(name) ||
+    /\btwin\b/.test(name) ||
+    Number(roomType.capacity || 2) <= 2
+  ) {
+    return "doubleTwin";
+  }
+  return "doubleTwin";
+}
+
+export function buildAccommodationIncludeLabel(state) {
+  const step3 = state?.step3 || {};
+  const hotels = state?.hotels || {};
+  const stays = getAccommodationStays(step3.stays);
+  if (!stays.length) return "";
+
+  let hasDoubleTwin = false;
+  let hasTriple = false;
+
+  for (const stay of stays) {
+    const tier = step3.stayStarChoice?.[stay.id] || "4";
+    const selection = step3.selections?.[stay.id]?.[tier];
+    if (!selection?.hotelId) continue;
+
+    const hotelList = (hotels[tier] || []).filter(
+      (hotel) =>
+        hotel.city === stay.city && !(hotel.flags || []).includes("skip"),
+    );
+    const hotel = hotelList.find((item) => item.id === selection.hotelId);
+    if (!hotel) continue;
+
+    const normalized = normalizeStaySelection(selection);
+    for (const cfg of normalized.roomConfigs || []) {
+      const roomType = findRoomType(hotel, cfg.roomTypeId);
+      const category = classifyRoomCategory(roomType);
+      if (category === "triple") hasTriple = true;
+      if (category === "doubleTwin") hasDoubleTwin = true;
+    }
+  }
+
+  if (!hasDoubleTwin && !hasTriple) return "";
+
+  if (hasDoubleTwin && hasTriple) {
+    return "Accommodation (Double/Twin (Or) Triple Rooms)";
+  }
+  if (hasTriple) {
+    return "Accommodation (Triple Rooms)";
+  }
+  return "Accommodation (Double/Twin Rooms)";
 }
 
 export function normalizeStaySelection(sel) {
   if (!sel || typeof sel !== "object") return {};
   const hasEarlyCheckin =
-    sel.hasEarlyCheckin != null
-      ? Boolean(sel.hasEarlyCheckin)
-      : Boolean(sel.earlyCheckinDay);
+    sel.hasEarlyCheckin != null ? Boolean(sel.hasEarlyCheckin) : false;
+  const hasRoomUpgrade =
+    sel.hasRoomUpgrade != null ? Boolean(sel.hasRoomUpgrade) : false;
 
-  // Backward-compat: if old format (single roomTypeId), migrate to roomConfigs
   let roomConfigs = sel.roomConfigs;
   if (!roomConfigs && sel.roomTypeId) {
     roomConfigs = [
@@ -151,8 +204,8 @@ export function normalizeStaySelection(sel) {
         id: "line_migrated",
         roomTypeId: sel.roomTypeId,
         count: 1,
-        extraBeds: Math.max(0, Number(sel.extraBeds || sel.shareBeds || 0) > 0 ? Number(sel.extraBeds || 0) : 0),
-        shareBeds: Math.max(0, Number(sel.shareBeds ?? sel.shareBedPax ?? 0)),
+        extraBeds: Math.max(0, Number(sel.extraBeds || 0)),
+        shareBeds: Math.max(0, Number(sel.shareBeds || 0)),
         priceOverride: sel.priceOverride ?? null,
       },
     ];
@@ -162,6 +215,7 @@ export function normalizeStaySelection(sel) {
     ...sel,
     roomConfigs: roomConfigs || [],
     hasEarlyCheckin,
+    hasRoomUpgrade,
   };
 }
 
@@ -169,20 +223,11 @@ export function normalizeStaySelection(sel) {
 // Misc helpers
 // ---------------------------------------------------------------------------
 
-export function calcPerPax({ ratePerRoom, totalRooms, focRooms = 0, totalPax, nights = 1 }) {
-  const paid = Math.max(0, Number(totalRooms || 0) - Number(focRooms || 0));
+export function calcPerPax({ ratePerRoom, totalRooms, totalPax, nights = 1 }) {
+  const rooms = Math.max(0, Number(totalRooms || 0));
   const pax = Math.max(1, Number(totalPax || 1));
   const n = Math.max(0, Number(nights || 0));
-  return (Number(ratePerRoom || 0) * paid * n) / pax;
-}
-
-export function suggestFocCount(hotel, totalRooms) {
-  const rule = hotel?.focRule;
-  if (!rule || !rule.everyRooms || !rule.freeRooms) return 0;
-  return (
-    Math.floor(Number(totalRooms || 0) / Number(rule.everyRooms)) *
-    Number(rule.freeRooms)
-  );
+  return (Number(ratePerRoom || 0) * rooms * n) / pax;
 }
 
 export function formatMoney(amount, currency = "USD") {
@@ -204,26 +249,7 @@ export function formatPerPax(amount, currency = "USD") {
 // ---------------------------------------------------------------------------
 
 /**
- * buildStayBreakdown
- *
- * Calculates accommodation cost for a single stay using the manual
- * roomConfigs[] array. Each config line can have a different room type,
- * count, extra beds, share beds, and optional priceOverride.
- *
- * Returns:
- *   rows[]         — line items for display / docx
- *   grandTotal     — total cost (rooms + extras − FOC)
- *   perPax         — grandTotal / totalPax
- *   totalRooms     — sum of all config.count
- *   paidRooms      — totalRooms − focRooms
- *   focRooms       — from sel.focRooms
- *   nights         — from stay.nights
- *   eciTotal       — early check-in surcharge
- *   eciRate        — ECI rate per room (from roomConfigs[0])
- *   currency       — hotel currency
- *   totalPax       — adults + children
- *   season         — "high" | "low" (from first room config)
- *   promoName      — promo name if any (from first room config)
+ * buildStayBreakdown — accommodation cost from roomConfigs[] lines.
  */
 export function buildStayBreakdown({ stay, sel, hotel, state, groupType, dateFrom }) {
   if (!stay || !sel || !hotel) {
@@ -233,10 +259,7 @@ export function buildStayBreakdown({ stay, sel, hotel, state, groupType, dateFro
       perPax: 0,
       paidRooms: 0,
       totalRooms: 0,
-      focRooms: 0,
       nights: 0,
-      eciTotal: 0,
-      eciRate: 0,
       currency: "USD",
       totalPax: 0,
       season: "low",
@@ -256,12 +279,8 @@ export function buildStayBreakdown({ stay, sel, hotel, state, groupType, dateFro
   const currency = hotel.currency || "USD";
 
   const roomConfigs = selection.roomConfigs || [];
-  const focRoomsRaw = Math.max(0, Number(selection.focRooms || 0));
-
-  // Compute totalRooms from all config lines
   const totalRooms = roomConfigs.reduce((sum, cfg) => sum + Math.max(1, Number(cfg.count || 1)), 0);
-  const focRooms = Math.min(totalRooms, focRoomsRaw);
-  const paidRooms = Math.max(0, totalRooms - focRooms);
+  const paidRooms = totalRooms;
 
   const rows = [];
 
@@ -312,43 +331,8 @@ export function buildStayBreakdown({ stay, sel, hotel, state, groupType, dateFro
     }
   });
 
-  // ── FOC discount (based on rate of roomConfigs[0]) ────────────────
-  if (focRooms > 0 && roomConfigs.length > 0) {
-    const firstCfg = roomConfigs[0];
-    const firstRoomType = findRoomType(hotel, firstCfg.roomTypeId);
-    const { ratePerRoom: focRate } = pickRate(hotel, firstRoomType, gt, firstNightISO, firstCfg.priceOverride ?? null);
-    const focDiscount = focRate * focRooms * nightsFactor;
-    rows.push({
-      kind: "foc",
-      label: "FOC discount",
-      detail: `${focRooms} FOC room${focRooms !== 1 ? "s" : ""} × ${formatMoney(focRate, currency)} × ${nights} night${nights !== 1 ? "s" : ""}`,
-      amount: -focDiscount,
-    });
-  }
-
-  // ── Totals ─────────────────────────────────────────────────────────
   const grandTotal = rows.reduce((sum, r) => sum + (Number(r.amount) || 0), 0);
   const perPax = totalPax > 0 ? grandTotal / totalPax : 0;
-
-  // ── Early Check-in ─────────────────────────────────────────────────
-  // Sum(eciRate_i * count_i) across all room config lines
-  let eciTotal = 0;
-  let eciRate = 0;
-  if (selection.hasEarlyCheckin && roomConfigs.length > 0) {
-    // Use first room config's rate as the representative ECI rate for display
-    const firstCfg = roomConfigs[0];
-    const firstRoomType = findRoomType(hotel, firstCfg.roomTypeId);
-    const { ratePerRoom: firstRate } = pickRate(hotel, firstRoomType, gt, firstNightISO, firstCfg.priceOverride ?? null);
-    eciRate = calcEarlyCheckinPerRoom(hotel, firstRate);
-
-    eciTotal = roomConfigs.reduce((sum, cfg) => {
-      const count = Math.max(1, Number(cfg.count || 1));
-      const roomType = findRoomType(hotel, cfg.roomTypeId);
-      const { ratePerRoom } = pickRate(hotel, roomType, gt, firstNightISO, cfg.priceOverride ?? null);
-      const rateForEci = calcEarlyCheckinPerRoom(hotel, ratePerRoom);
-      return sum + rateForEci * count;
-    }, 0);
-  }
 
   return {
     rows,
@@ -356,10 +340,7 @@ export function buildStayBreakdown({ stay, sel, hotel, state, groupType, dateFro
     perPax,
     paidRooms,
     totalRooms,
-    focRooms,
     nights,
-    eciTotal,
-    eciRate,
     currency,
     totalPax,
     season: firstSeason,

@@ -14,8 +14,10 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 from dotenv import load_dotenv
 
-from app.database.db import engine, Base
-from app.api.routes import hotels, tours, generator, locations
+from app.database.db import Base, engine
+from app.database.seed import seed_db, seed_tour_conditions
+from app.paths import resource_path
+from app.api.routes import conditions, draft, hotels, tours, generator, locations
 
 # 1. Load biến môi trường
 load_dotenv()
@@ -23,6 +25,8 @@ DEV_MODE = os.getenv("DEV_MODE", "False").lower() in ("true", "1", "yes")
 
 # 2. Khởi tạo DB & FastAPI
 Base.metadata.create_all(bind=engine)
+seed_db()
+seed_tour_conditions()
 app = FastAPI(title="Asia Mystika API")
 
 app.add_middleware(
@@ -37,11 +41,11 @@ app.include_router(hotels.router, prefix="/api/hotels", tags=["Hotels"])
 app.include_router(locations.router, prefix="/api/locations", tags=["Locations"])
 app.include_router(tours.router, prefix="/api/tours", tags=["Tours"])
 app.include_router(generator.router, prefix="/api/generate", tags=["Generator"])
+app.include_router(draft.router, prefix="/api/draft", tags=["Draft"])
+app.include_router(conditions.router, prefix="/api/conditions", tags=["Conditions"])
 
 # 3. Phục vụ Frontend
-FRONTEND_DIST_DIR = os.path.join(
-    os.path.dirname(os.path.abspath(__file__)), "frontend", "dist"
-)
+FRONTEND_DIST_DIR = str(resource_path("frontend", "dist"))
 
 if os.path.isdir(FRONTEND_DIST_DIR):
     app.mount(
@@ -105,7 +109,7 @@ if __name__ == "__main__":
             print("KHOI DONG CHE DO DEV_MODE (DESKTOP APP)")
             print("="*50 + "\n")
             
-            frontend_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "frontend")
+            frontend_dir = str(resource_path("frontend"))
             frontend_process = subprocess.Popen(
                 ["npm", "run", "dev"],
                 cwd=frontend_dir,
