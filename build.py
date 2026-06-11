@@ -1,7 +1,13 @@
 import os
+import re
 import shutil
 import subprocess
 import sys
+
+
+APP_NAME = "AsiaMystika_Itinerary_Generator"
+APP_VERSION = "1.0.0"
+INSTALLER_FILENAME = f"AsiaMystika_Setup_v{APP_VERSION}.exe"
 
 
 def run_command(cmd, cwd=None):
@@ -11,27 +17,57 @@ def run_command(cmd, cwd=None):
         sys.exit(1)
 
 
+def find_iscc() -> str | None:
+    candidates = [
+        shutil.which("ISCC"),
+        shutil.which("iscc"),
+        r"C:\Program Files (x86)\Inno Setup 6\ISCC.exe",
+        r"C:\Program Files\Inno Setup 6\ISCC.exe",
+    ]
+    for path in candidates:
+        if path and os.path.isfile(path):
+            return path
+    return None
+
+
+def read_app_version(iss_path: str) -> str:
+    if not os.path.isfile(iss_path):
+        return APP_VERSION
+
+    with open(iss_path, "r", encoding="utf-8") as file:
+        content = file.read()
+
+    match = re.search(r'#define\s+AppVersion\s+"([^"]+)"', content)
+    return match.group(1) if match else APP_VERSION
+
+
 def main():
     root_dir = os.path.abspath(os.path.dirname(__file__))
     frontend_dir = os.path.join(root_dir, "frontend")
+    dist_dir = os.path.join(root_dir, "dist")
     dist_app_dir = os.path.join(root_dir, "dist_app")
+    installer_iss = os.path.join(root_dir, "installer.iss")
     separator = ";" if sys.platform == "win32" else ":"
-    app_name = "AsiaMystika_Itinerary_Generator"
+
+    os.makedirs(dist_dir, exist_ok=True)
 
     print("=== BƯỚC 1: Cài đặt thư viện build ===")
     run_command("pip install pyinstaller")
 
-    print("\n=== BƯỚC 2: Build Frontend (React/Vite) ===")
+    print("\n=== BƯỚC 2: Chuẩn hóa font template (Monterrast) ===")
+    run_command("python scripts/fix_template_fonts.py", cwd=root_dir)
+
+    print("\n=== BƯỚC 3: Build Frontend (React/Vite) ===")
     run_command("npm install", cwd=frontend_dir)
     run_command("npm run build", cwd=frontend_dir)
 
-    print("\n=== BƯỚC 3: Đóng gói thành thư mục ứng dụng (dist_app) ===")
+    print("\n=== BƯỚC 4: Đóng gói thành thư mục ứng dụng (dist_app) ===")
     pyinstaller_cmd = [
         "pyinstaller",
         "--noconfirm",
         "--onedir",
         "--windowed",
-        f"--name={app_name}",
+        f"--name={APP_NAME}",
         f"--distpath={dist_app_dir}",
         f"--add-data=frontend/dist{separator}frontend/dist",
         f"--add-data=template{separator}template",
@@ -48,18 +84,42 @@ def main():
     ]
     run_command(" ".join(pyinstaller_cmd), cwd=root_dir)
 
-    print("\n=== BƯỚC 4: Dọn dẹp thư mục tạm ===")
+    print("\n=== BƯỚC 5: Dọn dẹp thư mục tạm PyInstaller ===")
     build_dir = os.path.join(root_dir, "build")
-    spec_file = os.path.join(root_dir, f"{app_name}.spec")
+    spec_file = os.path.join(root_dir, f"{APP_NAME}.spec")
 
     if os.path.exists(build_dir):
         shutil.rmtree(build_dir)
     if os.path.exists(spec_file):
         os.remove(spec_file)
 
-    exe_path = os.path.join(dist_app_dir, app_name, f"{app_name}.exe")
-    print(f"\n[THÀNH CÔNG] Ứng dụng đã được tạo tại: {exe_path}")
-    print("Chạy Inno Setup với installer.iss để tạo file Setup.exe")
+    app_exe_path = os.path.join(dist_app_dir, APP_NAME, f"{APP_NAME}.exe")
+    print(f"[OK] Ứng dụng đã được tạo tại: {app_exe_path}")
+
+    print("\n=== BƯỚC 6: Tạo file installer (.exe) trong thư mục dist ===")
+    if not os.path.isfile(installer_iss):
+        print(f"[LỖI] Không tìm thấy {installer_iss}")
+        sys.exit(1)
+
+    iscc = find_iscc()
+    if not iscc:
+        print("[LỖI] Không tìm thấy Inno Setup (ISCC.exe).")
+        print("Cài Inno Setup 6: https://jrsoftware.org/isinfo.php")
+        print("Sau đó chạy lại: python build.py")
+        sys.exit(1)
+
+    run_command(f'"{iscc}" "{installer_iss}"', cwd=root_dir)
+
+    app_version = read_app_version(installer_iss)
+    installer_path = os.path.join(dist_dir, f"AsiaMystika_Setup_v{app_version}.exe")
+
+    if not os.path.isfile(installer_path):
+        print(f"[LỖI] Không tìm thấy installer sau khi build: {installer_path}")
+        sys.exit(1)
+
+    print(f"\n[THÀNH CÔNG] Installer đã được tạo tại: {installer_path}")
+    print(f"File cài đặt: {installer_path}")
+    print(f"Thư mục app (để test trực tiếp): {app_exe_path}")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,23 @@
+[
+  {"type": "INCLUDE", "location_code": "GLOBAL", "content": "Meals as mentioned (B = Breakfast, L = Lunch, D = Dinner, BR = Brunch)", "display_order": 10},
+  {"type": "INCLUDE", "location_code": "GLOBAL", "content": "English speaking guide as mentioned (for other languages supplements apply)", "display_order": 20},
+  {"type": "INCLUDE", "location_code": "GLOBAL", "content": "Water during the itinerary (1-2 bottles/pax/day)", "display_order": 30},
+  {"type": "INCLUDE", "location_code": "HN", "content": "Hanoi tour with entrance tickets for mentioned visits", "display_order": 100},
+  {"type": "INCLUDE", "location_code": "NB", "content": "Ninh Binh tour with entrance tickets for mentioned visits", "display_order": 110},
+  {"type": "INCLUDE", "location_code": "SP", "content": "Sapa tour with entrance tickets for mentioned visits", "display_order": 120},
+  {"type": "INCLUDE", "location_code": "SP", "content": "Fansipan Cable Car Ticket with Buffet Ticket", "display_order": 130},
+  {"type": "INCLUDE", "location_code": "HL", "content": "Halong Bay Day Cruise Package with Lunch / 2D1N Halong Bay Overnight Cruise Package (all meals, kayaking, activities on board)", "display_order": 140},
+  {"type": "INCLUDE", "location_code": "DN", "content": "Danang and Hoi An tour with entrance tickets for mentioned visits", "display_order": 150},
+  {"type": "INCLUDE", "location_code": "DN", "content": "Bana Hills Cable Car Ticket with Buffet Ticket", "display_order": 160},
+  {"type": "INCLUDE", "location_code": "HC", "content": "Ho Chi Minh City tour with entrance tickets for mentioned visits", "display_order": 170},
+  {"type": "INCLUDE", "location_code": "HC", "content": "Mekong Land Tour Private", "display_order": 180},
+  {"type": "INCLUDE", "location_code": "PQ", "content": "Phu Quoc tour with entrance tickets for mentioned visits", "display_order": 190},
+  {"type": "EXCLUDE", "location_code": "GLOBAL", "content": "Drinks or meals not at above mentioned", "display_order": 10},
+  {"type": "EXCLUDE", "location_code": "GLOBAL", "content": "Personal expenses and other services than mentioned", "display_order": 20},
+  {"type": "EXCLUDE", "location_code": "GLOBAL", "content": "Flight ticket, visa & stamping fee", "display_order": 30},
+  {"type": "EXCLUDE", "location_code": "GLOBAL", "content": "Laundry, telephone calls and expenditure of a personal nature", "display_order": 40},
+  {"type": "EXCLUDE", "location_code": "GLOBAL", "content": "Travel insurance", "display_order": 50},
+  {"type": "EXCLUDE", "location_code": "GLOBAL", "content": "Supplement of room rate", "display_order": 60},
+  {"type": "EXCLUDE", "location_code": "GLOBAL", "content": "Surcharge for Early check-in and Late check-out (Standard check in time is 14:00, Standard check out time is 12:00)", "display_order": 70},
+  {"type": "EXCLUDE", "location_code": "HA", "content": "Workshop and Boat Ticket in Hoi An", "display_order": 100}
+]

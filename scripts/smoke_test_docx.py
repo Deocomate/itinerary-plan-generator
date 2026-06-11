@@ -24,7 +24,7 @@ def main() -> int:
                 "day_title": "Day 1: Arrival",
                 "accommodation": "Hotel in Hanoi",
                 "meals": "B/L/D",
-                "meals_full": "Breakfast/Lunch/Dinner",
+                "meals_full": "Breakfast, Lunch, Dinner",
                 "transport": "16 Seater",
                 "guide": "E",
                 "overnight": "Overnight in Hanoi.",

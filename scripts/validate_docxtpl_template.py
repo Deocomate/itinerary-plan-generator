@@ -33,7 +33,7 @@ SAMPLE_CONTEXT: dict[str, Any] = {
             "day_title": "Day 1: Hanoi Arrival",
             "accommodation": "Hotel in Hanoi",
             "meals": "B/L/D",
-            "meals_full": "Breakfast/Lunch/Dinner",
+            "meals_full": "Breakfast, Lunch, Dinner",
             "transport": "Private car 16s",
             "guide": "English-speaking guide",
             "overnight": "Overnight in Hanoi.",

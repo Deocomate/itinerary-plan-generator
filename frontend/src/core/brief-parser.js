@@ -101,7 +101,7 @@ export function validateMeals(str) {
   return { valid: true, parts };
 }
 
-/** Expand valid meal shorthand → "Breakfast/Lunch/Dinner"; invalid input returned as-is. */
+/** Expand valid meal shorthand → "Breakfast, Lunch, Dinner"; invalid input returned as-is. */
 export function formatMealsDisplay(str) {
   const result = validateMeals(str);
   if (!result.valid) return (str || '').trim();
@@ -110,7 +110,7 @@ export function formatMealsDisplay(str) {
     .filter((token) => token !== '-')
     .map((token) => MEAL_LABELS[token]);
 
-  return labels.join('/');
+  return labels.join(', ');
 }
 
 /**

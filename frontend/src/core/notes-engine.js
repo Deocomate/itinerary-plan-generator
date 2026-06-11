@@ -3,8 +3,6 @@ import {
   hasChildAgeGte,
   parseChildrenAges,
 } from "./children-age";
-import { MEAL_PLAN_INCLUDES } from "./static/tour-includes-static";
-
 const CHILDREN_AGE_NOTE =
   "Children from 11 years old are considered adults, share bed is only available for below 9 years old child";
 
@@ -141,7 +139,6 @@ export function collectUniqueVehicleTypes(briefRows) {
 export function generateIncludes(state, briefRows) {
   const items = [];
   const cities = getActiveCities(briefRows);
-  const mealPlan = state.step1?.mealPlan || "MAP";
   const carTypes = collectUniqueVehicleTypes(briefRows);
 
   if (carTypes.length) {
@@ -170,9 +167,6 @@ export function generateIncludes(state, briefRows) {
   if (accommodationLabel) {
     items.push(accommodationLabel);
   }
-
-  const mealLine = MEAL_PLAN_INCLUDES[mealPlan];
-  if (mealLine) items.push(mealLine);
 
   appendUnique(items, collectConditions(state.conditions, "INCLUDE", cities));
   appendUnique(items, collectExtraList(briefRows, "extraIncludes"));

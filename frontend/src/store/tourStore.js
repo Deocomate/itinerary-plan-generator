@@ -14,7 +14,6 @@ const initialStore = {
     adults: 2,
     children: 0,
     childrenAge: "",
-    mealPlan: "MAP",
     isIndian: false,
   },
   step2: { briefRows: [] },

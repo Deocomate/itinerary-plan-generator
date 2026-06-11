@@ -10,12 +10,23 @@ import zipfile
 
 from bs4 import BeautifulSoup, NavigableString, Tag
 from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_COLOR_INDEX
+from docx.oxml.ns import qn
 from docx.shared import Pt, RGBColor
 from docxtpl import DocxTemplate
 
 from app.paths import resource_path
 
 TEMPLATE_PATH = resource_path("template", "template.docx")
+DEFAULT_RENDER_FONT = "Monterrast"
+_LEGACY_TEMPLATE_FONTS = frozenset(
+    {
+        "Montserrat",
+        "Times New Roman",
+        "Times",
+        "Calibri",
+        "Arial",
+    }
+)
 
 _HEX_COLOR_RE = re.compile(r"#([0-9a-fA-F]{3,8})")
 _RGB_COLOR_RE = re.compile(
@@ -92,9 +103,7 @@ def _build_render_context(
         detail = dict(row)
         content_html = detail.pop("content_html", "")
         detail["content_doc"] = _html_to_subdoc(doc, content_html, default_font)
-        detail["meals_full"] = detail.get("meals_full") or _expand_meals_full(
-            detail.get("meals", ""),
-        )
+        detail["meals_full"] = _expand_meals_full(detail.get("meals", ""))
         detail_rows.append(detail)
 
     context["detail_rows"] = detail_rows
@@ -117,15 +126,18 @@ def _expand_meals_full(meals: str) -> str:
         if part != "-":
             labels.append(_MEAL_LABELS[part])
 
-    return "/".join(labels)
+    return ", ".join(labels)
 
 
-def _get_template_default_font(doc: DocxTemplate) -> str | None:
+def _get_template_default_font(doc: DocxTemplate) -> str:
     try:
         normal = doc.docx.styles["Normal"]
-        return normal.font.name or None
+        font_name = (normal.font.name or "").strip()
+        if font_name and font_name not in _LEGACY_TEMPLATE_FONTS:
+            return font_name
     except (AttributeError, KeyError):
-        return None
+        pass
+    return DEFAULT_RENDER_FONT
 
 
 def _find_legacy_placeholders(template_path: Path) -> dict[str, int]:
@@ -157,7 +169,7 @@ def _apply_content_paragraph_style(paragraph) -> None:
     fmt.alignment = WD_ALIGN_PARAGRAPH.LEFT
     fmt.space_before = Pt(0)
     fmt.space_after = Pt(0)
-    fmt.line_spacing = 1.0
+    fmt.line_spacing = 1.15
 
 
 def _add_content_paragraph(subdoc, style_name: str | None = None):
@@ -170,6 +182,7 @@ def _add_content_paragraph(subdoc, style_name: str | None = None):
 
 
 def _html_to_subdoc(doc: DocxTemplate, html: str, default_font: str | None = None):
+    default_font = default_font or DEFAULT_RENDER_FONT
     subdoc = doc.new_subdoc()
     soup = BeautifulSoup(html or "", "html.parser")
     blocks = _top_level_blocks(soup)
@@ -388,8 +401,12 @@ def _apply_marks(run, marks: dict[str, Any], default_font: str | None) -> None:
 
 
 def _apply_default_font(run, default_font: str | None) -> None:
-    if default_font:
-        run.font.name = default_font
+    font_name = default_font or DEFAULT_RENDER_FONT
+    run.font.name = font_name
+    run_properties = run._element.get_or_add_rPr()
+    run_fonts = run_properties.get_or_add_rFonts()
+    for attr in ("ascii", "hAnsi", "cs", "eastAsia"):
+        run_fonts.set(qn(f"w:{attr}"), font_name)
 
 
 def _parse_text_color(style: str) -> RGBColor | None:

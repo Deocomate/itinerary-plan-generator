@@ -103,7 +103,7 @@ export default function DocumentPreview() {
       </div>
 
       <div className="flex-1 overflow-y-auto p-8 bg-gray-100">
-        <div className="bg-white mx-auto shadow-md rounded p-10 max-w-[800px] min-h-[1000px] font-serif">
+        <div className="bg-white mx-auto shadow-md rounded p-10 max-w-[800px] min-h-[1000px] font-sans">
           <h1 className="text-3xl font-bold text-center text-primary mb-2">
             {step1.title || "Tour Itinerary"}
           </h1>
