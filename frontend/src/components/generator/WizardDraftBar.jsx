@@ -1,4 +1,4 @@
-import { RotateCcw, Save } from "lucide-react";
+import { RotateCcw, Save, Sparkles } from "lucide-react";
 import { useTourStore } from "../../store/tourStore";
 
 function formatSavedAt(timestamp) {
@@ -15,6 +15,11 @@ function formatSavedAt(timestamp) {
 export default function WizardDraftBar() {
   const draftSavedAt = useTourStore((state) => state.draftSavedAt);
   const resetTour = useTourStore((state) => state.resetTour);
+  const loadSampleData = useTourStore((state) => state.loadSampleData);
+
+  const handleFillTestData = async () => {
+    await loadSampleData();
+  };
 
   const handleReset = () => {
     const confirmed = window.confirm(
@@ -36,14 +41,25 @@ export default function WizardDraftBar() {
             : "Nháp sẽ được lưu tự động khi bạn nhập liệu"}
         </span>
       </div>
-      <button
-        type="button"
-        onClick={handleReset}
-        className="flex items-center gap-1.5 border border-danger text-danger hover:bg-red-50 px-3 py-1.5 rounded-lg text-[12px] font-medium shrink-0"
-      >
-        <RotateCcw size={13} />
-        Reset form
-      </button>
+      <div className="flex items-center gap-2 shrink-0">
+        <button
+          type="button"
+          onClick={handleFillTestData}
+          title="Tự động điền dữ liệu tour mẫu 3N2Đ và khách sạn để test nhanh"
+          className="flex items-center gap-1.5 bg-primary/10 hover:bg-primary text-primary hover:text-white border border-primary/30 px-3 py-1.5 rounded-lg text-[12px] font-bold transition-all shadow-2xs cursor-pointer"
+        >
+          <Sparkles size={13} />
+          Điền thông tin test (3N2Đ)
+        </button>
+        <button
+          type="button"
+          onClick={handleReset}
+          className="flex items-center gap-1.5 border border-danger text-danger hover:bg-red-50 px-3 py-1.5 rounded-lg text-[12px] font-medium transition-colors cursor-pointer"
+        >
+          <RotateCcw size={13} />
+          Reset form
+        </button>
+      </div>
     </div>
   );
 }

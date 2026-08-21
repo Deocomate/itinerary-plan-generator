@@ -50,11 +50,23 @@ htmlcov/
 # Jupyter Notebooks
 .ipynb_checkpoints/
 
-# Generated documents / Backups
+# Generated documents / Backups / Office temporary lock files
 output/
+Output/
 generated/
 *.docx.bak
 *.bak
+~$*
+~$*.docx
+~$*.doc
+~$*.xlsx
+~$*.pptx
+
+# PyInstaller / Packaging / Inno Setup
+dist/
+dist_app/
+Output_Installer/
+*.spec
 
 # =========================
 # React / Vite Frontend

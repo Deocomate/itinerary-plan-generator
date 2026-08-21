@@ -18,7 +18,7 @@ export default {
         "text-light": "#80868b",
       },
       fontFamily: {
-        sans: ['Monterrast', '"Segoe UI"', "system-ui", "-apple-system", "sans-serif"],
+        sans: ['Monterrast', 'Montserrat', '"Segoe UI"', "system-ui", "-apple-system", "sans-serif"],
       },
     },
   },

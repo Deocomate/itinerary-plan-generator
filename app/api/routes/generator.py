@@ -56,6 +56,7 @@ class GeneratePayload(BaseModel):
     pax_adults: int = 0
     pax_children: int = 0
     pax_children_age: str | None = ""
+    pax_children_status: str | None = ""
     total_pax: int = 0
     is_indian: bool = False
     brief_rows: list[BriefRow] = Field(default_factory=list)

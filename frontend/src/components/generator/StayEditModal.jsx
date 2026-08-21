@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from "react";
-import { Trash2, Plus } from "lucide-react";
+import { Trash2, Plus, ExternalLink } from "lucide-react";
 import { useTourStore } from "../../store/tourStore";
 import {
     findRoomType,
@@ -292,9 +292,20 @@ export default function StayEditModal({ isOpen, stayId, onClose }) {
                                         </option>
                                     ))}
                                 </select>
-                                {/* Hotel flags */}
+                                {/* Hotel flags & link */}
                                 {selectedHotel && (
-                                    <div className="flex flex-wrap gap-1 mt-1">
+                                    <div className="flex flex-wrap gap-1 mt-1 items-center">
+                                        {selectedHotel.url && (
+                                            <a
+                                                href={selectedHotel.url}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="px-2 py-0.5 bg-blue-50 text-primary hover:underline rounded-full text-[11px] font-semibold inline-flex items-center gap-1"
+                                                title={selectedHotel.url}
+                                            >
+                                                <ExternalLink size={11} /> Link page
+                                            </a>
+                                        )}
                                         {(selectedHotel.flags || []).includes("redFlag") && (
                                             <span className="px-2 py-0.5 bg-red-50 text-red-700 rounded-full text-[11px] font-semibold">
                                                 🚩 Red flag

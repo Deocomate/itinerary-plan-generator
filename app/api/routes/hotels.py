@@ -64,6 +64,21 @@ def save_hotel(hotel_in: HotelCreate, db: Session = Depends(get_db)):
         db.rollback()
         raise HTTPException(status_code=400, detail=str(e))
 
+@router.post("/batch-delete")
+def batch_delete_hotels(payload: dict, db: Session = Depends(get_db)):
+    ids = payload.get("ids", [])
+    if not ids:
+        return {"success": True, "count": 0}
+    try:
+        db.query(RoomType).filter(RoomType.hotel_id.in_(ids)).delete(synchronize_session=False)
+        deleted = db.query(Hotel).filter(Hotel.id.in_(ids)).delete(synchronize_session=False)
+        db.commit()
+        return {"success": True, "count": deleted}
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(e))
+
+
 @router.delete("/{hotel_id}")
 def delete_hotel(hotel_id: str, db: Session = Depends(get_db)):
     hotel = db.query(Hotel).filter(Hotel.id == hotel_id).first()

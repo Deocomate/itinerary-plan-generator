@@ -90,36 +90,124 @@ export default function ConditionManager() {
     }
   };
 
+  const [selectedIds, setSelectedIds] = useState([]);
+
+  const visibleConditionIds = filtered.map((c) => c.id).filter(Boolean);
+  const isAllSelected =
+    visibleConditionIds.length > 0 &&
+    visibleConditionIds.every((id) => selectedIds.includes(id));
+
+  const handleToggleSelectAll = () => {
+    if (isAllSelected) {
+      setSelectedIds(selectedIds.filter((id) => !visibleConditionIds.includes(id)));
+    } else {
+      const merged = Array.from(new Set([...selectedIds, ...visibleConditionIds]));
+      setSelectedIds(merged);
+    }
+  };
+
+  const handleToggleSelect = (id) => {
+    if (selectedIds.includes(id)) {
+      setSelectedIds(selectedIds.filter((item) => item !== id));
+    } else {
+      setSelectedIds([...selectedIds, id]);
+    }
+  };
+
+  const handleBatchDelete = async () => {
+    if (selectedIds.length === 0) return;
+    const count = selectedIds.length;
+    if (
+      !window.confirm(
+        `Bạn có chắc chắn muốn xóa ${count} điều khoản đã chọn? Hành động này không thể hoàn tác.`,
+      )
+    ) {
+      return;
+    }
+    try {
+      await ApiService.deleteConditionsBatch(selectedIds);
+      await fetchConditions();
+      setSelectedIds([]);
+    } catch (error) {
+      alert("Lỗi khi xóa điều khoản: " + (error.message || error));
+    }
+  };
+
   const isGlobal = form.location_code === "GLOBAL";
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between flex-wrap gap-2">
         <h2 className="text-lg font-bold">Includes / Excludes Manager</h2>
         <button
           onClick={openCreate}
-          className="bg-primary hover:bg-primary-dark text-white px-4 py-2 rounded-lg text-sm font-semibold flex items-center gap-2"
+          className="bg-primary hover:bg-primary-dark text-white px-4 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 cursor-pointer"
         >
           <Plus size={16} /> Add condition
         </button>
       </div>
 
-      <div className="inline-flex border border-border rounded-full overflow-hidden bg-surface w-fit">
-        {TYPE_TABS.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => setActiveType(tab.id)}
-            className={`px-4 py-2 text-xs font-semibold transition-colors ${
-              activeType === tab.id
-                ? "bg-primary text-white"
-                : "text-text-muted hover:bg-gray-100"
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
+      <div className="flex items-center justify-between flex-wrap gap-2">
+        <div className="inline-flex border border-border rounded-full overflow-hidden bg-surface w-fit">
+          {TYPE_TABS.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => {
+                setActiveType(tab.id);
+                setSelectedIds([]);
+              }}
+              className={`px-4 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                activeType === tab.id
+                  ? "bg-primary text-white"
+                  : "text-text-muted hover:bg-gray-100"
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        {/* Batch action / Selection count */}
+        {selectedIds.length > 0 && (
+          <div className="flex items-center gap-2 bg-red-50 border border-red-200 px-3 py-1.5 rounded-lg">
+            <span className="text-xs font-semibold text-danger">
+              Đã chọn: {selectedIds.length} điều khoản
+            </span>
+            <button
+              onClick={handleBatchDelete}
+              className="bg-danger hover:bg-red-700 text-white px-2.5 py-1 rounded text-xs font-bold flex items-center gap-1 cursor-pointer transition-colors"
+            >
+              <Trash2 size={12} /> Xóa đã chọn ({selectedIds.length})
+            </button>
+            <button
+              onClick={() => setSelectedIds([])}
+              className="text-xs text-gray-500 hover:text-gray-800 underline cursor-pointer"
+            >
+              Bỏ chọn
+            </button>
+          </div>
+        )}
       </div>
+
+      {/* Select All Bar */}
+      {filtered.length > 0 && (
+        <div className="flex items-center justify-between px-3 py-2 bg-gray-50 border border-border rounded-lg text-xs text-text-muted">
+          <label className="flex items-center gap-2 cursor-pointer font-medium select-none">
+            <input
+              type="checkbox"
+              checked={isAllSelected}
+              onChange={handleToggleSelectAll}
+              className="w-4 h-4 text-primary rounded border-border focus:ring-primary cursor-pointer"
+            />
+            <span>
+              Chọn tất cả ({activeType === "INCLUDE" ? "Includes" : "Excludes"}:{" "}
+              {filtered.length} mục)
+            </span>
+          </label>
+          <span className="text-[11px]">Tổng số: {filtered.length}</span>
+        </div>
+      )}
 
       <div className="flex flex-col gap-2">
         {filtered.length === 0 ? (
@@ -127,38 +215,55 @@ export default function ConditionManager() {
             No {activeType === "INCLUDE" ? "includes" : "excludes"} configured yet.
           </div>
         ) : (
-          filtered.map((item) => (
-            <div
-              key={item.id}
-              className="bg-surface border border-border rounded-lg p-4 flex items-start justify-between gap-4"
-            >
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2 mb-1.5">
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-gray-100 text-gray-700">
-                    {locationLabel(item.location_code)}
-                  </span>
-                  <span className="text-[10px] text-text-muted">
-                    order: {item.display_order ?? 0}
-                  </span>
+          filtered.map((item) => {
+            const isSelected = selectedIds.includes(item.id);
+            return (
+              <div
+                key={item.id}
+                className={`bg-surface border rounded-lg p-4 flex items-start justify-between gap-4 transition-colors ${
+                  isSelected
+                    ? "border-primary/50 bg-primary-light/10 ring-1 ring-primary/30"
+                    : "border-border"
+                }`}
+              >
+                <div className="flex items-start gap-3 min-w-0 flex-1">
+                  <input
+                    type="checkbox"
+                    checked={isSelected}
+                    onChange={() => handleToggleSelect(item.id)}
+                    className="mt-1 w-4 h-4 text-primary rounded border-border focus:ring-primary cursor-pointer shrink-0"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2 mb-1.5 flex-wrap">
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-gray-100 text-gray-700">
+                        {locationLabel(item.location_code)}
+                      </span>
+                      <span className="text-[10px] text-text-muted">
+                        order: {item.display_order ?? 0}
+                      </span>
+                    </div>
+                    <p className="text-sm text-text whitespace-pre-wrap">
+                      {item.content}
+                    </p>
+                  </div>
                 </div>
-                <p className="text-sm text-text whitespace-pre-wrap">{item.content}</p>
+                <div className="flex gap-2 shrink-0">
+                  <button
+                    onClick={() => openEdit(item)}
+                    className="border border-border text-primary hover:bg-primary-light p-2 rounded transition-colors cursor-pointer"
+                  >
+                    <Edit size={16} />
+                  </button>
+                  <button
+                    onClick={() => handleDelete(item.id)}
+                    className="border border-border text-danger hover:bg-red-50 p-2 rounded transition-colors cursor-pointer"
+                  >
+                    <Trash2 size={16} />
+                  </button>
+                </div>
               </div>
-              <div className="flex gap-2 shrink-0">
-                <button
-                  onClick={() => openEdit(item)}
-                  className="border border-border text-primary hover:bg-primary-light p-2 rounded transition-colors"
-                >
-                  <Edit size={16} />
-                </button>
-                <button
-                  onClick={() => handleDelete(item.id)}
-                  className="border border-border text-danger hover:bg-red-50 p-2 rounded transition-colors"
-                >
-                  <Trash2 size={16} />
-                </button>
-              </div>
-            </div>
-          ))
+            );
+          })
         )}
       </div>
 

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useTourStore } from "../../store/tourStore";
 import { Download, Copy, Loader2, RefreshCw } from "lucide-react";
 import { ApiService } from "../../api";
-import { buildAccommodationGroups, buildDocxPayload } from "../../core/docx-payload";
+import { buildAccommodationGroups, buildDocxPayload, buildChildrenStatus } from "../../core/docx-payload";
 import {
   buildStayBreakdown,
   formatMoney,
@@ -60,7 +60,8 @@ export default function DocumentPreview() {
 
   const adults = getAdultsCount(step1);
   const children = getChildrenCount(step1);
-  const paxLine = `${adults} Adult${adults !== 1 ? "s" : ""}${children > 0 ? `, ${children} Child${children !== 1 ? "ren" : ""}` : ""}`;
+  const childrenStatus = buildChildrenStatus(children, step1.childrenAge);
+  const paxLine = `${adults} Adult${adults !== 1 ? "s" : ""}${childrenStatus ? ` ${childrenStatus}` : ""}`;
 
   return (
     <div className="flex flex-col h-full bg-white border-l border-border shadow-sm">

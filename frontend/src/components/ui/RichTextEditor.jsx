@@ -8,13 +8,7 @@ import { Bold, Italic, Strikethrough, List, ListOrdered, Highlighter, Palette } 
 
 const TEXT_COLORS = [
   '#000000',
-  '#dc2626',
-  '#ea580c',
-  '#ca8a04',
-  '#16a34a',
-  '#2563eb',
-  '#7c3aed',
-  '#db2777',
+  '#FA5A1E',
 ];
 
 const HIGHLIGHT_COLORS = [

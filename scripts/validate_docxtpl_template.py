@@ -23,6 +23,7 @@ SAMPLE_CONTEXT: dict[str, Any] = {
     "pax_adults": 2,
     "pax_children": 1,
     "pax_children_age": "5, 8",
+    "pax_children_status": "& 1 Child (5, 8 years old)",
     "total_pax": 3,
     "is_indian": True,
     "brief_rows": [

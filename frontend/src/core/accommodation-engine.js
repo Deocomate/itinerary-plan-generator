@@ -47,9 +47,29 @@ export function computeStays(briefRows) {
   return getAccommodationStays(stays);
 }
 
-/** Stays that require an overnight hotel (excludes departure-only last day). */
+/** Stays that require an overnight hotel (excludes departure-only last day and departure cities). */
 export function getAccommodationStays(stays) {
-  return (stays || []).filter((stay) => Number(stay.nights || 0) > 0);
+  return (stays || []).filter(
+    (stay) => Number(stay.nights || 0) > 0 && !isDepartureCity(stay.city),
+  );
+}
+
+export function isDepartureCity(code) {
+  if (!code) return false;
+  const upper = String(code).trim().toUpperCase();
+  if (upper === "DEPARTURE" || upper === "DEP" || upper.includes("DEPART")) {
+    return true;
+  }
+  const locations = useTourStore?.getState?.()?.locations || [];
+  const loc = locations.find((l) => String(l.code).trim().toUpperCase() === upper);
+  if (loc) {
+    const locName = String(loc.name || "").trim().toLowerCase();
+    const locCode = String(loc.code || "").trim().toLowerCase();
+    if (locName.includes("depart") || locCode.includes("depart")) {
+      return true;
+    }
+  }
+  return false;
 }
 
 // ---------------------------------------------------------------------------
@@ -354,8 +374,47 @@ export function buildStayBreakdown({ stay, sel, hotel, state, groupType, dateFro
 // City labels
 // ---------------------------------------------------------------------------
 
+export const CITY_ENGLISH_NAMES = {
+  HN: "Hanoi",
+  NB: "Ninh Binh",
+  SP: "Sapa",
+  HL: "Halong",
+  DN: "Danang",
+  HA: "Hoi An",
+  HC: "Ho Chi Minh City",
+  PQ: "Phu Quoc",
+  HUE: "Hue",
+  CT: "Can Tho",
+};
+
 export function getCityLabel(code) {
-  const locations = useTourStore.getState().locations || [];
-  const loc = locations.find((l) => l.code === code);
-  return loc ? loc.name : code || "";
+  if (!code) return "";
+  const upper = String(code).trim().toUpperCase();
+  if (CITY_ENGLISH_NAMES[upper]) {
+    return CITY_ENGLISH_NAMES[upper];
+  }
+
+  if (/^(HN|HANOI|HA NOI|HÀ NỘI)$/i.test(upper)) return "Hanoi";
+  if (/^(NB|NINH BINH|NINH BÌNH)$/i.test(upper)) return "Ninh Binh";
+  if (/^(SP|SAPA|SA PA)$/i.test(upper)) return "Sapa";
+  if (/^(HL|HALONG|HA LONG|HẠ LONG)$/i.test(upper)) return "Halong";
+  if (/^(DN|DANANG|DA NANG|ĐÀ NẴNG)$/i.test(upper)) return "Danang";
+  if (/^(HA|HOIAN|HOI AN|HỘI AN)$/i.test(upper)) return "Hoi An";
+  if (/^(HC|HOCHIMINH|HO CHI MINH|HỒ CHÍ MINH|HCMC|SAIGON|SÀI GÒN)$/i.test(upper)) return "Ho Chi Minh City";
+  if (/^(PQ|PHUQUOC|PHU QUOC|PHÚ QUỐC)$/i.test(upper)) return "Phu Quoc";
+
+  const locations = useTourStore?.getState?.()?.locations || [];
+  const loc = locations.find(
+    (l) => String(l.code).trim().toUpperCase() === upper || String(l.name).trim().toUpperCase() === upper,
+  );
+  if (loc) {
+    const locUpper = String(loc.code).trim().toUpperCase();
+    if (CITY_ENGLISH_NAMES[locUpper]) {
+      return CITY_ENGLISH_NAMES[locUpper];
+    }
+    return loc.name;
+  }
+
+  return code;
 }
+

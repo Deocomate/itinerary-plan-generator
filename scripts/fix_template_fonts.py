@@ -15,11 +15,14 @@ FONT_REPLACEMENTS = {
     "Montserrat": TARGET_FONT,
     "Times New Roman": TARGET_FONT,
     "Times": TARGET_FONT,
+    "Calibri": TARGET_FONT,
+    "Arial": TARGET_FONT,
 }
 
 XML_PARTS = (
     "word/document.xml",
     "word/styles.xml",
+    "word/fontTable.xml",
     "word/header1.xml",
     "word/header2.xml",
     "word/header3.xml",

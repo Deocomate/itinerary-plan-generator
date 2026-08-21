@@ -20,7 +20,6 @@ TEMPLATE_PATH = resource_path("template", "template.docx")
 DEFAULT_RENDER_FONT = "Monterrast"
 _LEGACY_TEMPLATE_FONTS = frozenset(
     {
-        "Montserrat",
         "Times New Roman",
         "Times",
         "Calibri",
@@ -32,8 +31,8 @@ _HEX_COLOR_RE = re.compile(r"#([0-9a-fA-F]{3,8})")
 _RGB_COLOR_RE = re.compile(
     r"rgb\s*\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*\)",
 )
-_MEAL_LABELS = {"B": "Breakfast", "L": "Lunch", "D": "Dinner"}
-_VALID_MEAL_TOKENS = frozenset({"B", "L", "D", "-"})
+_MEAL_LABELS = {"B": "Breakfast", "L": "Lunch", "D": "Dinner", "BR": "Brunch"}
+_VALID_MEAL_TOKENS = frozenset({"B", "L", "D", "BR", "-"})
 
 _HIGHLIGHT_COLOR_MAP = {
     "#ffff00": WD_COLOR_INDEX.YELLOW,
@@ -86,9 +85,30 @@ def build_docx(context_data: dict[str, Any]) -> BytesIO:
         output = BytesIO()
         doc.save(output)
         output.seek(0)
-        return output
+        return _normalize_docx_fonts(output)
     except Exception as exc:
         raise DocxRenderError(f"Failed to render template {TEMPLATE_PATH}: {exc}") from exc
+
+
+def _normalize_docx_fonts(output: BytesIO, target_font: str = DEFAULT_RENDER_FONT) -> BytesIO:
+    output.seek(0)
+    buffer = BytesIO()
+    with zipfile.ZipFile(output, "r") as archive_in:
+        with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive_out:
+            for item in archive_in.infolist():
+                data = archive_in.read(item.filename)
+                if item.filename.endswith(".xml") and (item.filename.startswith("word/") or "fontTable" in item.filename):
+                    text = data.decode("utf-8")
+                    changed = False
+                    for old_font in ("Montserrat", "Times New Roman", "Times", "Calibri", "Arial"):
+                        if old_font != target_font and old_font in text:
+                            text = text.replace(old_font, target_font)
+                            changed = True
+                    if changed:
+                        data = text.encode("utf-8")
+                archive_out.writestr(item, data)
+    buffer.seek(0)
+    return buffer
 
 
 def _build_render_context(
@@ -99,15 +119,50 @@ def _build_render_context(
     detail_rows = []
     default_font = _get_template_default_font(doc)
 
+    if not context.get("pax_children_status"):
+        context["pax_children_status"] = _build_pax_children_status(
+            context.get("pax_children", 0),
+            context.get("pax_children_age", ""),
+        )
+
     for row in context.get("detail_rows") or []:
         detail = dict(row)
         content_html = detail.pop("content_html", "")
         detail["content_doc"] = _html_to_subdoc(doc, content_html, default_font)
         detail["meals_full"] = _expand_meals_full(detail.get("meals", ""))
+
+        day_title = str(detail.get("day_title", "")).lower()
+        overnight = str(detail.get("overnight", "")).strip()
+        accom = str(detail.get("accommodation", "")).strip()
+
+        if "depart" in day_title and "arrival" not in day_title:
+            detail["overnight"] = ""
+        elif "overnight in departure" in overnight.lower():
+            detail["overnight"] = ""
+
+        if "hotel in departure" in accom.lower() or accom.lower() == "departure":
+            detail["accommodation"] = ""
+
         detail_rows.append(detail)
 
     context["detail_rows"] = detail_rows
     return context
+
+
+def _build_pax_children_status(children: Any, ages_str: Any) -> str:
+    try:
+        count = int(children or 0)
+    except (ValueError, TypeError):
+        count = 0
+
+    if count <= 0:
+        return ""
+
+    raw_ages = str(ages_str or "").strip()
+    age_suffix = f" ({raw_ages} years old)" if raw_ages else ""
+    if count == 1:
+        return f"& 1 Child{age_suffix}"
+    return f"& {count} Children{age_suffix}"
 
 
 def _expand_meals_full(meals: str) -> str:
@@ -115,8 +170,8 @@ def _expand_meals_full(meals: str) -> str:
     if not raw:
         return ""
 
-    parts = raw.upper().split("/")
-    if not 1 <= len(parts) <= 3:
+    parts = [p.strip() for p in raw.upper().split("/")]
+    if not 1 <= len(parts) <= 4:
         return raw
 
     labels: list[str] = []

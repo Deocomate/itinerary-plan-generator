@@ -17,7 +17,7 @@ from dotenv import load_dotenv
 from app.database.db import Base, engine
 from app.database.seed import seed_db, seed_tour_conditions
 from app.paths import resource_path
-from app.api.routes import conditions, draft, hotels, tours, generator, locations
+from app.api.routes import conditions, config, draft, generator, hotels, locations, tours
 
 # 1. Load biến môi trường
 load_dotenv()
@@ -25,8 +25,16 @@ DEV_MODE = os.getenv("DEV_MODE", "False").lower() in ("true", "1", "yes")
 
 # 2. Khởi tạo DB & FastAPI
 Base.metadata.create_all(bind=engine)
-seed_db()
-seed_tour_conditions()
+try:
+    seed_db()
+except Exception as e:
+    print(f"[Cảnh báo] Lỗi khởi tạo dữ liệu mẫu (seed_db): {e}")
+
+try:
+    seed_tour_conditions()
+except Exception as e:
+    print(f"[Cảnh báo] Lỗi khởi tạo điều khoản mẫu (seed_tour_conditions): {e}")
+
 app = FastAPI(title="Asia Mystika API")
 
 app.add_middleware(
@@ -43,6 +51,7 @@ app.include_router(tours.router, prefix="/api/tours", tags=["Tours"])
 app.include_router(generator.router, prefix="/api/generate", tags=["Generator"])
 app.include_router(draft.router, prefix="/api/draft", tags=["Draft"])
 app.include_router(conditions.router, prefix="/api/conditions", tags=["Conditions"])
+app.include_router(config.router, prefix="/api/config", tags=["Config"])
 
 # 3. Phục vụ Frontend
 FRONTEND_DIST_DIR = str(resource_path("frontend", "dist"))
@@ -130,7 +139,7 @@ if __name__ == "__main__":
             start_url = "http://localhost:8999"
 
         window = webview.create_window(
-            title="Asia Mystika - Itinerary Generator", 
+            title="Asia Mystika - Itinerary Generator v3", 
             url=start_url, 
             width=1280, 
             height=800,

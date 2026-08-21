@@ -1,11 +1,12 @@
 import React, { useState } from "react";
+import { Sparkles } from "lucide-react";
 import { useTourStore } from "../../store/tourStore";
 import CustomDateInput from "../ui/CustomDateInput";
 import { parseChildrenAges } from "../../core/children-age";
 import { getAdultsCount } from "../../core/step1-pax";
 
 export default function Step1General() {
-  const { step1, updateStep1, generateBriefRows } = useTourStore();
+  const { step1, updateStep1, generateBriefRows, loadSampleData } = useTourStore();
   const [ageHint, setAgeHint] = useState("");
 
   const handleConfirm = () => {
@@ -15,11 +16,22 @@ export default function Step1General() {
 
   return (
     <div className="bg-surface border border-border rounded-xl overflow-hidden mb-4">
-      <div className="bg-primary-light px-4 py-3 border-b border-border font-bold text-primary flex items-center gap-2">
-        <span className="w-6 h-6 bg-primary text-white rounded-full flex items-center justify-center text-xs">
-          1
-        </span>
-        Thông tin chung (General Info)
+      <div className="bg-primary-light px-4 py-3 border-b border-border font-bold text-primary flex items-center justify-between flex-wrap gap-2">
+        <div className="flex items-center gap-2">
+          <span className="w-6 h-6 bg-primary text-white rounded-full flex items-center justify-center text-xs">
+            1
+          </span>
+          Thông tin chung (General Info)
+        </div>
+        <button
+          type="button"
+          onClick={loadSampleData}
+          title="Tự động điền dữ liệu tour mẫu 3N2Đ và khách sạn để test nhanh"
+          className="flex items-center gap-1.5 bg-white hover:bg-primary hover:text-white border border-primary/30 text-primary px-3 py-1 rounded-lg text-xs font-bold shadow-2xs transition-all cursor-pointer"
+        >
+          <Sparkles size={13} />
+          Điền thông tin test (3N2Đ)
+        </button>
       </div>
 
       <div className="p-4 flex flex-col gap-4">

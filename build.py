@@ -4,10 +4,14 @@ import shutil
 import subprocess
 import sys
 
+if sys.stdout is not None:
+    sys.stdout.reconfigure(encoding="utf-8")
+if sys.stderr is not None:
+    sys.stderr.reconfigure(encoding="utf-8")
 
 APP_NAME = "AsiaMystika_Itinerary_Generator"
-APP_VERSION = "1.0.0"
-INSTALLER_FILENAME = f"AsiaMystika_Setup_v{APP_VERSION}.exe"
+APP_VERSION = "3.0.0"
+INSTALLER_FILENAME = "AsiaMystika_Setup_v3.exe"
 
 
 def run_command(cmd, cwd=None):
@@ -30,15 +34,15 @@ def find_iscc() -> str | None:
     return None
 
 
-def read_app_version(iss_path: str) -> str:
+def read_output_base_filename(iss_path: str) -> str:
     if not os.path.isfile(iss_path):
-        return APP_VERSION
+        return "AsiaMystika_Setup_v3"
 
     with open(iss_path, "r", encoding="utf-8") as file:
         content = file.read()
 
-    match = re.search(r'#define\s+AppVersion\s+"([^"]+)"', content)
-    return match.group(1) if match else APP_VERSION
+    match = re.search(r"OutputBaseFilename=([^\r\n]+)", content)
+    return match.group(1).strip() if match else "AsiaMystika_Setup_v3"
 
 
 def main():
@@ -110,8 +114,8 @@ def main():
 
     run_command(f'"{iscc}" "{installer_iss}"', cwd=root_dir)
 
-    app_version = read_app_version(installer_iss)
-    installer_path = os.path.join(dist_dir, f"AsiaMystika_Setup_v{app_version}.exe")
+    output_base_name = read_output_base_filename(installer_iss)
+    installer_path = os.path.join(dist_dir, f"{output_base_name}.exe")
 
     if not os.path.isfile(installer_path):
         print(f"[LỖI] Không tìm thấy installer sau khi build: {installer_path}")

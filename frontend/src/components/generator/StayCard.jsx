@@ -1,4 +1,5 @@
 import React from "react";
+import { ExternalLink } from "lucide-react";
 import { useTourStore } from "../../store/tourStore";
 import {
   buildStayBreakdown,
@@ -121,8 +122,19 @@ export default function StayCard({ stay, onEdit }) {
           <>
             {/* Hotel Info */}
             <div className="flex flex-col gap-1 min-w-0">
-              <div className="text-[15px] font-bold text-text truncate">
-                {hotel.name}
+              <div className="text-[15px] font-bold text-text truncate flex items-center gap-2 flex-wrap">
+                <span>{hotel.name}</span>
+                {hotel.url && (
+                  <a
+                    href={hotel.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-xs text-primary hover:underline font-normal inline-flex items-center gap-1 shrink-0 bg-primary-light/50 px-2 py-0.5 rounded-full"
+                    title={hotel.url}
+                  >
+                    <ExternalLink size={12} /> Link page
+                  </a>
+                )}
               </div>
 
               {/* Room configs summary */}

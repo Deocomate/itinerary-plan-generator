@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from "react";
-import { Plus, Edit, Trash2, Tag } from "lucide-react";
+import { Plus, Edit, Trash2, Tag, ExternalLink } from "lucide-react";
 import { ApiService } from "../../api";
 import { useTourStore } from "../../store/tourStore";
 import Modal from "../ui/Modal";
 import CustomDateInput from "../ui/CustomDateInput";
 
 export default function HotelManager() {
-  const { locations } = useTourStore();
+  const { locations, setHotels: setStoreHotels } = useTourStore();
   const [hotels, setHotels] = useState({});
   const [filterStar, setFilterStar] = useState("all");
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -16,6 +16,7 @@ export default function HotelManager() {
     id: "",
     name: "",
     city: "HN",
+    url: "",
     starRating: 4,
     currency: "USD",
     roomTypes: [],
@@ -23,22 +24,29 @@ export default function HotelManager() {
   });
 
   useEffect(() => {
-    ApiService.getHotels().then((data) => setHotels(data));
+    ApiService.getHotels().then((data) => {
+      setHotels(data);
+      if (setStoreHotels) setStoreHotels(data);
+    });
   }, []);
 
   const openModal = (data = null) => {
     if (data) {
       setHotelData({
         ...data,
+        starRating: data.starRating ? Number(data.starRating) : 4,
+        url: data.url || "",
         roomTypes: data.roomTypes || [],
         promotions: data.promotions || [],
       });
     } else {
+      const defaultStar = filterStar !== "all" ? Number(filterStar) : 4;
       setHotelData({
         id: "",
         name: "",
-        city: "HN",
-        starRating: 4,
+        city: locations[0]?.code || "HN",
+        url: "",
+        starRating: defaultStar,
         currency: "USD",
         roomTypes: [],
         promotions: [],
@@ -99,6 +107,7 @@ export default function HotelManager() {
 
   const handleSaveHotel = async () => {
     const hotelToSave = JSON.parse(JSON.stringify(hotelData));
+    hotelToSave.starRating = parseInt(hotelToSave.starRating, 10) || 4;
 
     if (!hotelToSave.id) {
       const slug = hotelToSave.name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
@@ -136,7 +145,10 @@ export default function HotelManager() {
       await ApiService.saveHotel(hotelToSave);
       alert("Lưu Khách sạn thành công!");
       setIsModalOpen(false);
-      ApiService.getHotels().then((data) => setHotels(data));
+      ApiService.getHotels().then((data) => {
+        setHotels(data);
+        if (setStoreHotels) setStoreHotels(data);
+      });
     } catch (error) {
       alert("Có lỗi xảy ra khi lưu khách sạn.");
       console.error(error);
@@ -148,7 +160,10 @@ export default function HotelManager() {
       try {
         await ApiService.deleteHotel(hotelId);
         alert("Xóa thành công!");
-        ApiService.getHotels().then((data) => setHotels(data));
+        ApiService.getHotels().then((data) => {
+          setHotels(data);
+          if (setStoreHotels) setStoreHotels(data);
+        });
       } catch (error) {
         alert("Xóa thất bại!");
       }
@@ -208,100 +223,218 @@ export default function HotelManager() {
     </div>
   );
 
+  const [selectedIds, setSelectedIds] = useState([]);
+
+  // Compute visible hotels for select all
+  const visibleHotels = Object.entries(hotels).flatMap(([tier, items]) => {
+    if (filterStar !== "all" && tier !== filterStar) return [];
+    return Array.isArray(items) ? items : [];
+  });
+  const visibleHotelIds = visibleHotels.map((h) => h.id).filter(Boolean);
+  const isAllSelected =
+    visibleHotelIds.length > 0 &&
+    visibleHotelIds.every((id) => selectedIds.includes(id));
+
+  const handleToggleSelectAll = () => {
+    if (isAllSelected) {
+      setSelectedIds(selectedIds.filter((id) => !visibleHotelIds.includes(id)));
+    } else {
+      const merged = Array.from(new Set([...selectedIds, ...visibleHotelIds]));
+      setSelectedIds(merged);
+    }
+  };
+
+  const handleToggleSelect = (id) => {
+    if (selectedIds.includes(id)) {
+      setSelectedIds(selectedIds.filter((item) => item !== id));
+    } else {
+      setSelectedIds([...selectedIds, id]);
+    }
+  };
+
+  const handleBatchDelete = async () => {
+    if (selectedIds.length === 0) return;
+    const count = selectedIds.length;
+    if (
+      !window.confirm(
+        `Bạn có chắc chắn muốn xóa ${count} khách sạn đã chọn? Hành động này không thể hoàn tác.`,
+      )
+    ) {
+      return;
+    }
+    try {
+      await ApiService.deleteHotelsBatch(selectedIds);
+      const data = await ApiService.getHotels();
+      setHotels(data);
+      if (setStoreHotels) setStoreHotels(data);
+      setSelectedIds([]);
+    } catch (error) {
+      alert("Lỗi khi xóa khách sạn: " + (error.message || error));
+    }
+  };
+
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between flex-wrap gap-2">
         <h2 className="text-lg font-bold">Hotel Manager</h2>
         <button
           onClick={() => openModal()}
-          className="bg-primary hover:bg-primary-dark text-white px-4 py-2 rounded-lg text-sm font-semibold flex items-center gap-2"
+          className="bg-primary hover:bg-primary-dark text-white px-4 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 cursor-pointer"
         >
           <Plus size={16} /> Thêm Khách sạn
         </button>
       </div>
 
-      {/* Filter Tabs */}
-      <div className="flex gap-2 flex-wrap">
-        {["all", "3", "4", "5"].map((star) => (
-          <button
-            key={star}
-            onClick={() => setFilterStar(star)}
-            className={`px-3.5 py-1 border rounded-full text-[12px] font-medium ${
-              filterStar === star
-                ? "bg-primary text-white border-primary"
-                : "border-border text-text-muted hover:text-primary"
-            }`}
-          >
-            {star === "all" ? "All" : `${star}★`}
-          </button>
-        ))}
+      {/* Filter Tabs & Batch actions */}
+      <div className="flex items-center justify-between flex-wrap gap-2">
+        <div className="flex gap-2 flex-wrap items-center">
+          {["all", "3", "4", "5"].map((star) => (
+            <button
+              key={star}
+              onClick={() => setFilterStar(star)}
+              className={`px-3.5 py-1 border rounded-full text-[12px] font-medium cursor-pointer ${
+                filterStar === star
+                  ? "bg-primary text-white border-primary"
+                  : "border-border text-text-muted hover:text-primary"
+              }`}
+            >
+              {star === "all" ? "All" : `${star}★`}
+            </button>
+          ))}
+        </div>
+
+        {/* Batch action / Selection count */}
+        {selectedIds.length > 0 && (
+          <div className="flex items-center gap-2 bg-red-50 border border-red-200 px-3 py-1.5 rounded-lg">
+            <span className="text-xs font-semibold text-danger">
+              Đã chọn: {selectedIds.length} khách sạn
+            </span>
+            <button
+              onClick={handleBatchDelete}
+              className="bg-danger hover:bg-red-700 text-white px-2.5 py-1 rounded text-xs font-bold flex items-center gap-1 cursor-pointer transition-colors"
+            >
+              <Trash2 size={12} /> Xóa đã chọn ({selectedIds.length})
+            </button>
+            <button
+              onClick={() => setSelectedIds([])}
+              className="text-xs text-gray-500 hover:text-gray-800 underline cursor-pointer"
+            >
+              Bỏ chọn
+            </button>
+          </div>
+        )}
       </div>
+
+      {/* Select All Bar */}
+      {visibleHotels.length > 0 && (
+        <div className="flex items-center justify-between px-3 py-2 bg-gray-50 border border-border rounded-lg text-xs text-text-muted">
+          <label className="flex items-center gap-2 cursor-pointer font-medium select-none">
+            <input
+              type="checkbox"
+              checked={isAllSelected}
+              onChange={handleToggleSelectAll}
+              className="w-4 h-4 text-primary rounded border-border focus:ring-primary cursor-pointer"
+            />
+            <span>
+              Chọn tất cả (
+              {filterStar === "all" ? "Toàn bộ" : `${filterStar}★`}:{" "}
+              {visibleHotels.length} khách sạn)
+            </span>
+          </label>
+          <span className="text-[11px]">Tổng số: {visibleHotels.length}</span>
+        </div>
+      )}
 
       {/* Hotel List */}
       <div className="flex flex-col gap-2">
         {Object.entries(hotels).map(([tier, items]) => {
           if (filterStar !== "all" && tier !== filterStar) return null;
           if (!Array.isArray(items)) return null;
-          return items.map((hotel) => (
-            <div
-              key={hotel.id}
-              className="bg-surface border border-border rounded-lg p-3.5 flex items-start gap-3"
-            >
-              <div className="flex-1 min-w-0">
-                <div className="font-semibold text-sm mb-1 flex items-center gap-2 flex-wrap">
-                  <span className="inline-block px-2.5 py-0.5 bg-yellow-50 text-yellow-700 rounded-full text-xs font-bold">
-                    {tier}★
-                  </span>
-                  <span className="inline-block px-2.5 py-0.5 bg-primary-light text-primary rounded-full text-xs font-bold">
-                    {hotel.city}
-                  </span>
-                  {hotel.name}
-                  {hotel.promotions?.length > 0 && (
-                    <span className="px-2 py-0.5 bg-purple-100 text-purple-700 rounded text-[10px] font-bold flex items-center gap-1">
-                      <Tag size={10} /> {hotel.promotions.length} Promo
+          return items.map((hotel) => {
+            const isSelected = selectedIds.includes(hotel.id);
+            return (
+              <div
+                key={hotel.id}
+                className={`bg-surface border rounded-lg p-3.5 flex items-start gap-3 transition-colors ${
+                  isSelected
+                    ? "border-primary/50 bg-primary-light/10 ring-1 ring-primary/30"
+                    : "border-border"
+                }`}
+              >
+                {/* Checkbox */}
+                <input
+                  type="checkbox"
+                  checked={isSelected}
+                  onChange={() => handleToggleSelect(hotel.id)}
+                  className="mt-1 w-4 h-4 text-primary rounded border-border focus:ring-primary cursor-pointer shrink-0"
+                />
+
+                <div className="flex-1 min-w-0">
+                  <div className="font-semibold text-sm mb-1 flex items-center gap-2 flex-wrap">
+                    <span className="inline-block px-2.5 py-0.5 bg-yellow-50 text-yellow-700 rounded-full text-xs font-bold">
+                      {tier}★
                     </span>
-                  )}
-                </div>
-                <div className="mt-2 space-y-1">
-                  {hotel.roomTypes?.map((rt, i) => (
-                    <div
-                      key={i}
-                      className="text-[11.5px] bg-bg border border-border rounded-md px-2 py-1 flex flex-wrap gap-2 items-center"
-                    >
-                      <strong className="text-primary">
-                        {rt.name} ({rt.capacity || 2} pax)
-                      </strong>
-                      {rt.basePrice > 0 && (
-                        <span className="text-text-muted font-semibold">
-                          ${rt.basePrice}
-                        </span>
-                      )}
-                      <span className="text-text-muted">
-                        FIT {rt.rates?.fit?.low}-{rt.rates?.fit?.high} | GIT{" "}
-                        {rt.rates?.git?.low}-{rt.rates?.git?.high}
+                    <span className="inline-block px-2.5 py-0.5 bg-primary-light text-primary rounded-full text-xs font-bold">
+                      {hotel.city}
+                    </span>
+                    <span>{hotel.name}</span>
+                    {hotel.url && (
+                      <a
+                        href={hotel.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-xs text-primary hover:underline flex items-center gap-1 font-normal bg-primary-light/50 px-2 py-0.5 rounded-full"
+                        title={hotel.url}
+                      >
+                        <ExternalLink size={12} /> Link page
+                      </a>
+                    )}
+                    {hotel.promotions?.length > 0 && (
+                      <span className="px-2 py-0.5 bg-purple-100 text-purple-700 rounded text-[10px] font-bold flex items-center gap-1">
+                        <Tag size={10} /> {hotel.promotions.length} Promo
                       </span>
-                    </div>
-                  ))}
+                    )}
+                  </div>
+                  <div className="mt-2 space-y-1">
+                    {hotel.roomTypes?.map((rt, i) => (
+                      <div
+                        key={i}
+                        className="text-[11.5px] bg-bg border border-border rounded-md px-2 py-1 flex flex-wrap gap-2 items-center"
+                      >
+                        <strong className="text-primary">
+                          {rt.name} ({rt.capacity || 2} pax)
+                        </strong>
+                        {rt.basePrice > 0 && (
+                          <span className="text-text-muted font-semibold">
+                            ${rt.basePrice}
+                          </span>
+                        )}
+                        <span className="text-text-muted">
+                          FIT {rt.rates?.fit?.low}-{rt.rates?.fit?.high} | GIT{" "}
+                          {rt.rates?.git?.low}-{rt.rates?.git?.high}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="flex gap-1.5 shrink-0">
+                  <button
+                    onClick={() => openModal(hotel)}
+                    className="border border-border text-primary hover:bg-primary-light p-1.5 rounded transition-colors cursor-pointer"
+                  >
+                    <Edit size={16} />
+                  </button>
+                  <button
+                    onClick={() => handleDeleteHotel(hotel.id)}
+                    className="border border-border text-danger hover:bg-red-50 p-1.5 rounded transition-colors cursor-pointer"
+                  >
+                    <Trash2 size={16} />
+                  </button>
                 </div>
               </div>
-              <div className="flex gap-1.5 shrink-0">
-                <button
-                  onClick={() => openModal(hotel)}
-                  className="border border-border text-primary hover:bg-primary-light p-1.5 rounded"
-                  title="Sửa khách sạn"
-                >
-                  <Edit size={16} />
-                </button>
-                <button
-                  onClick={() => handleDeleteHotel(hotel.id)}
-                  className="border border-border text-danger hover:bg-red-50 p-1.5 rounded"
-                  title="Xóa khách sạn"
-                >
-                  <Trash2 size={16} />
-                </button>
-              </div>
-            </div>
-          ));
+            );
+          });
         })}
       </div>
 
@@ -312,12 +445,13 @@ export default function HotelManager() {
         title="Thêm/Sửa Khách sạn"
       >
         {/* Hotel Info - fixed, không scroll */}
-        <div className="grid grid-cols-2 gap-3 px-5 pt-5 pb-3 shrink-0">
-          <div className="flex flex-col gap-1.5">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-3 px-5 pt-5 pb-3 shrink-0">
+          <div className="flex flex-col gap-1.5 md:col-span-6">
             <label className="text-xs font-bold text-text-muted uppercase">
               Tên Khách sạn
             </label>
             <input
+              placeholder="VD: Apricot Hotel"
               value={hotelData.name}
               onChange={(e) =>
                 setHotelData({ ...hotelData, name: e.target.value })
@@ -325,7 +459,7 @@ export default function HotelManager() {
               className="border border-border rounded-lg px-3 py-2 text-sm focus:border-primary outline-none"
             />
           </div>
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-1.5 md:col-span-3">
             <label className="text-xs font-bold text-text-muted uppercase">
               Thành phố
             </label>
@@ -343,6 +477,41 @@ export default function HotelManager() {
                 </option>
               ))}
             </select>
+          </div>
+          <div className="flex flex-col gap-1.5 md:col-span-3">
+            <label className="text-xs font-bold text-text-muted uppercase">
+              Hạng sao
+            </label>
+            <div className="inline-flex border border-border rounded-lg overflow-hidden bg-surface h-[38px] p-0.5">
+              {[3, 4, 5].map((star) => (
+                <button
+                  key={star}
+                  type="button"
+                  onClick={() => setHotelData({ ...hotelData, starRating: star })}
+                  className={`flex-1 text-xs font-bold transition-colors rounded ${
+                    Number(hotelData.starRating) === star
+                      ? "bg-primary text-white shadow-sm"
+                      : "text-text-muted hover:bg-gray-100"
+                  }`}
+                >
+                  {star}★
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="col-span-full md:col-span-12 flex flex-col gap-1.5">
+            <label className="text-xs font-bold text-text-muted uppercase">
+              Link page khách sạn
+            </label>
+            <input
+              type="text"
+              placeholder="https://..."
+              value={hotelData.url || ""}
+              onChange={(e) =>
+                setHotelData({ ...hotelData, url: e.target.value })
+              }
+              className="border border-border rounded-lg px-3 py-2 text-sm focus:border-primary outline-none"
+            />
           </div>
         </div>
 

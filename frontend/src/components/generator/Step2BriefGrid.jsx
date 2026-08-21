@@ -3,7 +3,7 @@ import React, { useEffect, useState } from "react";
 import { useTourStore } from "../../store/tourStore";
 import { ApiService } from "../../api";
 import { Plus, Trash2 } from "lucide-react";
-import { validateMeals } from "../../core/brief-parser";
+import { detectCityFromTitle, validateMeals } from "../../core/brief-parser";
 
 export default function Step2BriefGrid() {
   const { step2, updateBriefRow, addBriefRow, removeBriefRow, recomputeAccommodationStays } = useTourStore();
@@ -26,7 +26,7 @@ export default function Step2BriefGrid() {
         .join(", ");
       alert(
         `Cảnh báo: Định dạng bữa ăn không hợp lệ ở ngày ${dayNums}.\n` +
-          "Dùng B/L/D, B/L, L/D, B/D hoặc B/L/- (dấu - = không có bữa).\n" +
+          "Dùng B/L/D, B/BR/D, B/L, BR/D, L/D, B/D hoặc B/L/- (dấu - = không có bữa).\n" +
           "Bạn vẫn có thể tiếp tục, nhưng file Word sẽ hiển thị mã gốc.",
       );
     }
@@ -53,7 +53,13 @@ export default function Step2BriefGrid() {
   };
 
   const handleTitleChange = (idx, value) => {
-    updateBriefRow(idx, "title", value);
+    const detectedCity = detectCityFromTitle(value);
+    const row = step2.briefRows?.[idx] || {};
+    if (detectedCity && (!row.templateCity || row.templateCity === detectedCity)) {
+      updateBriefRow(idx, { title: value, templateCity: detectedCity });
+    } else {
+      updateBriefRow(idx, "title", value);
+    }
   };
 
   const handleApplyTour = (idx, city, tour) => {
@@ -256,7 +262,7 @@ export default function Step2BriefGrid() {
                               onChange={(e) =>
                                 updateBriefRow(idx, "meals", e.target.value)
                               }
-                              placeholder="VD: B/L/D hoặc B/L"
+                              placeholder="VD: B/L/D hoặc B/BR/D"
                               className={`w-full px-2 py-1.5 border rounded focus:border-primary outline-none text-center font-mono mt-1 ${
                                 mealsInvalid
                                   ? "border-red-400 bg-red-50"
@@ -265,8 +271,8 @@ export default function Step2BriefGrid() {
                             />
                             {mealsInvalid && (
                               <p className="text-[10px] text-red-600 mt-1 leading-tight">
-                                Định dạng không hợp lệ. Dùng B/L/D, B/L, L/D, B/D
-                                hoặc B/L/- (dấu - = không có bữa).
+                                Định dạng không hợp lệ. Dùng B/L/D, B/BR/D, B/L,
+                                BR/D hoặc B/L/- (dấu - = không có bữa).
                               </p>
                             )}
                           </>

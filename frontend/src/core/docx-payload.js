@@ -1,9 +1,10 @@
-import { countDays, formatDateLong, formatMealsDisplay } from "./brief-parser";
+import { countDays, detectCityFromTitle, formatDateLong, formatMealsDisplay } from "./brief-parser";
 import {
   buildStayBreakdown,
   findRoomType,
   getAccommodationStays,
   getCityLabel,
+  isDepartureCity,
   normalizeStaySelection,
 } from "./accommodation-engine";
 import {
@@ -17,6 +18,23 @@ import {
 } from "./notes-engine";
 import { getAdultsCount, getChildrenCount, getTotalPax } from "./step1-pax";
 
+export function isDepartureRow(row) {
+  if (!row) return false;
+  if (isDepartureCity(row.templateCity)) {
+    return true;
+  }
+  const key = String(row.templateKey || "").toLowerCase();
+  const title = String(row.title || "").toLowerCase();
+  if (
+    (key.includes("depart") || title.includes("depart")) &&
+    !key.includes("arrival") &&
+    !title.includes("arrival")
+  ) {
+    return true;
+  }
+  return false;
+}
+
 export function buildDocxPayload(state) {
   const step1 = state.step1 || {};
   const step2 = state.step2 || {};
@@ -24,6 +42,9 @@ export function buildDocxPayload(state) {
   const adults = getAdultsCount(step1);
   const children = getChildrenCount(step1);
   const totalPax = getTotalPax(step1);
+  const childrenAgeDisplay = formatChildrenAgesForDisplay(
+    parseChildrenAges(step1.childrenAge || ""),
+  );
 
   return {
     title: step1.title || "Tour Itinerary",
@@ -32,9 +53,8 @@ export function buildDocxPayload(state) {
     date_to: formatDocxDate(step1.dateTo),
     pax_adults: adults,
     pax_children: children,
-    pax_children_age: formatChildrenAgesForDisplay(
-      parseChildrenAges(step1.childrenAge || ""),
-    ),
+    pax_children_age: childrenAgeDisplay,
+    pax_children_status: buildChildrenStatus(children, step1.childrenAge),
     total_pax: totalPax,
     is_indian: Boolean(step1.isIndian),
     brief_rows: buildBriefRows(briefRows),
@@ -45,6 +65,18 @@ export function buildDocxPayload(state) {
     excludes: generateExcludes(state, briefRows),
     notes: generateNotes(state, briefRows),
   };
+}
+
+export function buildChildrenStatus(children, childrenAgeStr) {
+  const count = Number(children || 0);
+  if (count <= 0) return "";
+  const ages = parseChildrenAges(childrenAgeStr || "");
+  const ageDisplay = formatChildrenAgesForDisplay(ages);
+  const ageSuffix = ageDisplay ? ` (${ageDisplay} years old)` : "";
+  if (count === 1) {
+    return `& 1 Child${ageSuffix}`;
+  }
+  return `& ${count} Children${ageSuffix}`;
 }
 
 function buildBriefRows(briefRows) {
@@ -59,7 +91,10 @@ function buildBriefRows(briefRows) {
 function buildDetailRows(briefRows) {
   return briefRows.map((row, index) => {
     const day = Number(row.dayNum || index + 1);
-    const cityLabel = row.templateCity ? getCityLabel(row.templateCity) : "";
+    const isDep = isDepartureRow(row);
+    const rawCity = row.templateCity || row.city || row.locationCode || detectCityFromTitle(row.title) || "";
+    const isDepCity = isDepartureCity(rawCity);
+    const cityLabel = (!isDepCity && rawCity) ? getCityLabel(rawCity) : "";
     const title = row.title || "";
     const date = row.dateLabel ? ` (${row.dateLabel})` : "";
 
@@ -70,7 +105,7 @@ function buildDetailRows(briefRows) {
       meals_full: formatMealsDisplay(row.meals),
       transport: row.carType || "",
       guide: row.guideType || "",
-      overnight: cityLabel ? `Overnight in ${cityLabel}.` : "",
+      overnight: (!isDep && cityLabel) ? `Overnight in ${cityLabel}.` : "",
       content_html: row.templateText || "",
     };
   });

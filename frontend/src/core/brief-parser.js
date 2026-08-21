@@ -71,11 +71,11 @@ export function countDays(startISO, endISO) {
   return Math.round((b - a) / 86400000) + 1;
 }
 
-const MEAL_LABELS = { B: 'Breakfast', L: 'Lunch', D: 'Dinner' };
-const VALID_MEAL_TOKENS = new Set(['B', 'L', 'D', '-']);
+const MEAL_LABELS = { B: 'Breakfast', L: 'Lunch', D: 'Dinner', BR: 'Brunch' };
+const VALID_MEAL_TOKENS = new Set(['B', 'L', 'D', 'BR', '-']);
 
 /**
- * Validate a meal shorthand string (e.g. "B/L/D", "B/L/-", "L/D").
+ * Validate a meal shorthand string (e.g. "B/L/D", "B/BR/D", "BR/D", "B/L/-").
  * Returns { valid, error?, parts? } where parts are the raw tokens.
  */
 export function validateMeals(str) {
@@ -83,10 +83,10 @@ export function validateMeals(str) {
   if (!raw) return { valid: true, parts: [] };
 
   const normalized = raw.toUpperCase();
-  const parts = normalized.split('/');
+  const parts = normalized.split('/').map((p) => p.trim());
 
-  if (parts.length < 1 || parts.length > 3) {
-    return { valid: false, error: 'Must have 1–3 parts separated by /' };
+  if (parts.length < 1 || parts.length > 4) {
+    return { valid: false, error: 'Must have 1–4 parts separated by /' };
   }
 
   for (const part of parts) {
@@ -101,7 +101,7 @@ export function validateMeals(str) {
   return { valid: true, parts };
 }
 
-/** Expand valid meal shorthand → "Breakfast, Lunch, Dinner"; invalid input returned as-is. */
+/** Expand valid meal shorthand → "Breakfast, Brunch, Dinner"; invalid input returned as-is. */
 export function formatMealsDisplay(str) {
   const result = validateMeals(str);
   if (!result.valid) return (str || '').trim();

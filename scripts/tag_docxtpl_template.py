@@ -113,7 +113,7 @@ def tag_itinerary_details(document: Document, detail_table: Table, tables_to_rem
         [
             "Accommodation: {{ row.accommodation }}",
             "Meals: {{ row.meals_full }}",
-            "Private car {{ row.transport }} - {{ row.guide }}",
+            "{{ row.transport }} - {{ row.guide }}",
             "{{p row.content_doc }}",
             "{{ row.overnight }}",
         ],

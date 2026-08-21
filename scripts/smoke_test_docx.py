@@ -14,6 +14,7 @@ def main() -> int:
         "pax_adults": 2,
         "pax_children": 2,
         "pax_children_age": "8, 11",
+        "pax_children_status": "& 2 Children (8, 11 years old)",
         "total_pax": 4,
         "is_indian": False,
         "brief_rows": [

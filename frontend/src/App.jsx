@@ -13,7 +13,7 @@ function Header() {
           <span className="text-2xl">✈️</span>
           <div>
             <div className="text-lg font-bold tracking-tight">Asia Mystika</div>
-            <div className="text-[11px] opacity-80 leading-tight">Itinerary Generator V2</div>
+            <div className="text-[11px] opacity-80 leading-tight">Itinerary Generator v3</div>
           </div>
         </div>
         <nav className="flex gap-2">

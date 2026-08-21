@@ -48,6 +48,20 @@ def save_tour(tour_in: TourCreate, db: Session = Depends(get_db)):
         db.rollback()
         raise HTTPException(status_code=400, detail=str(e))
 
+@router.post("/batch-delete")
+def batch_delete_tours(payload: dict, db: Session = Depends(get_db)):
+    ids = payload.get("ids", [])
+    if not ids:
+        return {"success": True, "count": 0}
+    try:
+        deleted = db.query(Tour).filter(Tour.id.in_(ids)).delete(synchronize_session=False)
+        db.commit()
+        return {"success": True, "count": deleted}
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(e))
+
+
 @router.delete("/{tour_id}")
 def delete_tour(tour_id: int, db: Session = Depends(get_db)):
     tour = db.query(Tour).filter(Tour.id == tour_id).first()

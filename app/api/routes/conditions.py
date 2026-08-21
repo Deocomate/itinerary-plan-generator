@@ -65,6 +65,20 @@ def save_condition(payload: TourConditionCreate, db: Session = Depends(get_db)):
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
+@router.post("/batch-delete")
+def batch_delete_conditions(payload: dict, db: Session = Depends(get_db)):
+    ids = payload.get("ids", [])
+    if not ids:
+        return {"status": "success", "count": 0}
+    try:
+        deleted = db.query(TourCondition).filter(TourCondition.id.in_(ids)).delete(synchronize_session=False)
+        db.commit()
+        return {"status": "success", "count": deleted}
+    except Exception as exc:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
 @router.delete("/{condition_id}")
 def delete_condition(condition_id: int, db: Session = Depends(get_db)):
     condition = (

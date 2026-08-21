@@ -42,6 +42,16 @@ export const ApiService = {
     }
   },
 
+  deleteHotelsBatch: async (ids) => {
+    try {
+      const response = await apiClient.post("/hotels/batch-delete", { ids });
+      return response.data;
+    } catch (error) {
+      console.error("Error batch deleting hotels:", error);
+      throw error;
+    }
+  },
+
   getLocations: async () => {
     try {
       const response = await apiClient.get("/locations");
@@ -68,6 +78,16 @@ export const ApiService = {
       return response.data;
     } catch (error) {
       console.error("Error deleting location:", error);
+      throw error;
+    }
+  },
+
+  deleteLocationsBatch: async (codes) => {
+    try {
+      const response = await apiClient.post("/locations/batch-delete", { codes });
+      return response.data;
+    } catch (error) {
+      console.error("Error batch deleting locations:", error);
       throw error;
     }
   },
@@ -99,6 +119,16 @@ export const ApiService = {
       return response.data;
     } catch (error) {
       console.error("Error deleting tour:", error);
+      throw error;
+    }
+  },
+
+  deleteToursBatch: async (ids) => {
+    try {
+      const response = await apiClient.post("/tours/batch-delete", { ids });
+      return response.data;
+    } catch (error) {
+      console.error("Error batch deleting tours:", error);
       throw error;
     }
   },
@@ -182,6 +212,49 @@ export const ApiService = {
       return response.data;
     } catch (error) {
       console.error("Error deleting condition:", error);
+      throw error;
+    }
+  },
+
+  deleteConditionsBatch: async (ids) => {
+    try {
+      const response = await apiClient.post("/conditions/batch-delete", { ids });
+      return response.data;
+    } catch (error) {
+      console.error("Error batch deleting conditions:", error);
+      throw error;
+    }
+  },
+
+  exportConfig: async () => {
+    try {
+      const response = await apiClient.get("/config/export");
+      return response.data;
+    } catch (error) {
+      console.error("Error exporting config:", error);
+      throw error;
+    }
+  },
+
+  importConfig: async (payload, mode = "replace") => {
+    try {
+      const response = await apiClient.post("/config/import", {
+        ...payload,
+        mode,
+      });
+      return response.data;
+    } catch (error) {
+      console.error("Error importing config:", error);
+      throw error;
+    }
+  },
+
+  resetConfig: async () => {
+    try {
+      const response = await apiClient.post("/config/reset");
+      return response.data;
+    } catch (error) {
+      console.error("Error resetting config:", error);
       throw error;
     }
   },
